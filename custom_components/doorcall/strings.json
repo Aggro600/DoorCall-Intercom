@@ -30,16 +30,32 @@
         },
         "an": {
           "name": "To",
-          "description": "Devices, \"gruppe:NAME\" or \"alle\" (all devices with the app). Default: all."
+          "description": "Devices, \"group:NAME\" (or \"gruppe:NAME\") or \"all\" (or \"alle\": all devices with the app). Default: all."
         },
         "art": {
           "name": "Mode",
-          "description": "normal (as set on the device), laut (force volume), lautlos (silent – only shown) or durchstellen (targets answer automatically – only approved devices)."
+          "description": "normal (as set on the device), loud (force volume), silent (only shown) or put_through (targets answer automatically – only approved devices). The German values laut, lautlos, durchstellen work too."
         },
         "runde": {
           "name": "Who answers",
-          "description": "alle (everyone keeps ringing, anyone can join) or einer (first to answer talks – the others stop ringing and get a quiet \"join\" notification)."
+          "description": "all (everyone keeps ringing, anyone can join) or one (first to answer talks – the others stop ringing and get a quiet \"join\" notification). The German values alle, einer work too."
         }
+      }
+    }
+  },
+  "selector": {
+    "art": {
+      "options": {
+        "normal": "Normal – as set on the device",
+        "laut": "Loud – force volume",
+        "lautlos": "Silent – only shown",
+        "durchstellen": "Put through – answers automatically"
+      }
+    },
+    "runde": {
+      "options": {
+        "alle": "All – everyone keeps ringing",
+        "einer": "One – first to answer talks"
       }
     }
   }

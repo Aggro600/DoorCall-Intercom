@@ -24,7 +24,7 @@ public class Laufend extends Service {
         Notification n = new Notification.Builder(this, Anruf.K_LAUFEND)
                 .setSmallIcon(R.drawable.ic_klingel)
                 .setContentTitle(Anruf.name())
-                .setContentText("Gespräch läuft")
+                .setContentText(T.s("Gespräch läuft", "Call in progress"))
                 .setCategory(Notification.CATEGORY_CALL)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce(true)

@@ -106,7 +106,7 @@ public class Start extends Activity {
         kopf.addView(titel, new LinearLayout.LayoutParams(0, -2, 1));
         TextView zahnrad = text("⚙", 30, Gespraech.SCHRIFT);
         zahnrad.setPadding((int) (12 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
-        zahnrad.setContentDescription("Einstellungen");
+        zahnrad.setContentDescription(T.s("Einstellungen", "Settings"));
         zahnrad.setOnClickListener(v -> gehe(EINST));
         kopf.addView(zahnrad);
         liste.addView(kopf);
@@ -114,16 +114,16 @@ public class Start extends Activity {
 
         JSONObject l = Anruf.letzter(this);
         if (l.length() == 0) {
-            hinweis("Noch nicht mit Home Assistant verbunden", "DoorCall richtet das Gerät von selbst ein (beim Start von Home Assistant, "
-                    + "neue Geräte binnen 10 Minuten) – oder in Home Assistant › DoorCall › „Jetzt Geräte suchen“.", Gespraech.GRAU, null);
+            hinweis(T.s("Noch nicht mit Home Assistant verbunden", "Not connected to Home Assistant yet"), T.s("DoorCall richtet das Gerät von selbst ein (beim Start von Home Assistant, ", "DoorCall sets up the device by itself (when Home Assistant starts, ")
+                    + T.s("neue Geräte binnen 10 Minuten) – oder in Home Assistant › DoorCall › „Jetzt Geräte suchen“.", "new devices within 10 minutes) – or in Home Assistant › DoorCall › \"Search devices now\"."), Gespraech.GRAU, null);
             fehlendeRechte();
             return;
         }
         fehlendeRechte();
         long bis = Anruf.prefs(this).getLong("stumm_bis", 0);
         if (System.currentTimeMillis() < bis)
-            hinweis("🔕  Nicht stören bis " + android.text.format.DateFormat.format("HH:mm", bis),
-                    "Klingeln kommt nur still. Antippen: wieder klingeln lassen.", 0xFFFBBF24,
+            hinweis(T.s("🔕  Nicht stören bis ", "🔕  Do not disturb until ") + android.text.format.DateFormat.format("HH:mm", bis),
+                    T.s("Klingeln kommt nur still. Antippen: wieder klingeln lassen.", "Rings arrive silently. Tap: ring again."), 0xFFFBBF24,
                     () -> { Anruf.prefs(this).edit().putLong("stumm_bis", 0).apply(); zeigen(); });
 
         // Ziele (zuletzt bekannte sofort, frische von Home Assistant kommen nach)
@@ -137,25 +137,25 @@ public class Start extends Activity {
             if (id.startsWith("klingel:")) {
                 String sym = name.startsWith("📹") ? "📹" : "🚪";
                 tueren.add(new String[]{id, name.replaceFirst("^\\S+\\s+", "").replaceFirst("\\s+anrufen$", ""), sym});
-            } else if ("alle".equals(id)) haus.add(0, new String[]{id, "Alle", "📢"});
+            } else if ("alle".equals(id)) haus.add(0, new String[]{id, T.s("Alle", "All"), "📢"});
             else if (id.startsWith("gruppe:")) haus.add(new String[]{id, name.replaceFirst("^Gruppe\\s+", ""), "👥"});
             else haus.add(new String[]{id, name, "📱"});
         }
-        abschnitt("📢  Hausruf");
-        if (haus.isEmpty()) zeile(z.length() == 0 ? "Hole Geräte …" : "Keine anderen Geräte", 15, Gespraech.GRAU);
+        abschnitt(T.s("📢  Hausruf", "📢  Intercom"));
+        if (haus.isEmpty()) zeile(z.length() == 0 ? T.s("Hole Geräte …", "Loading devices …") : T.s("Keine anderen Geräte", "No other devices"), 15, Gespraech.GRAU);
         else kacheln(haus, Gespraech.BLAU);
         if (!tueren.isEmpty()) {
-            abschnitt("Türen & Kameras");
+            abschnitt(T.s("Türen & Kameras", "Doors & cameras"));
             kacheln(tueren, Gespraech.KACHEL);
         }
-        abschnitt("Mehr");
+        abschnitt(T.s("Mehr", "More"));
         java.util.List<Object[]> mehr = new java.util.ArrayList<>();
-        if (Anruf.verlaufListe(this).length() > 0) mehr.add(new Object[]{"🕘", "Wer war da", (Runnable) () -> gehe(VERLAUF)});
-        if (System.currentTimeMillis() >= bis) mehr.add(new Object[]{"🔕", "Nicht stören", (Runnable) this::nichtStoerenWahl});
-        mehr.add(new Object[]{"⚙", "Einstellungen", (Runnable) () -> gehe(EINST)});
+        if (Anruf.verlaufListe(this).length() > 0) mehr.add(new Object[]{"🕘", T.s("Wer war da", "Who was there"), (Runnable) () -> gehe(VERLAUF)});
+        if (System.currentTimeMillis() >= bis) mehr.add(new Object[]{"🔕", T.s("Nicht stören", "Do not disturb"), (Runnable) this::nichtStoerenWahl});
+        mehr.add(new Object[]{"⚙", T.s("Einstellungen", "Settings"), (Runnable) () -> gehe(EINST)});
         klein(mehr);
         long zeit = Anruf.prefs(this).getLong("zeit", 0);
-        zeile(l.optBoolean("einrichten") ? "● Mit Home Assistant verbunden" : "● Verbunden · zuletzt geklingelt: " + l.optString("name")
+        zeile(l.optBoolean("einrichten") ? T.s("● Mit Home Assistant verbunden", "● Connected to Home Assistant") : T.s("● Verbunden · zuletzt geklingelt: ", "● Connected · last ring: ") + l.optString("name")
                 + " (" + android.text.format.DateFormat.format("dd.MM. HH:mm", zeit) + ")", 13, Gespraech.GRAU);
     }
 
@@ -177,11 +177,11 @@ public class Start extends Activity {
         HausrufWahl.artWaehlen(this, name, id, (art, runde) -> {
             JSONObject x = new JSONObject();
             try { x.put("ziele", new JSONArray().put(id)).put("art", art).put("runde", runde); } catch (Exception ignored) {}
-            android.widget.Toast.makeText(this, id.startsWith("klingel:") ? "Verbinde mit " + name + " …" : "Rufe " + name + " …",
+            android.widget.Toast.makeText(this, id.startsWith("klingel:") ? T.s("Verbinde mit ", "Connecting to ") + name + " …" : T.s("Rufe ", "Calling ") + name + " …",
                     android.widget.Toast.LENGTH_SHORT).show();
             Anruf.anHa(this, "hausruf_start", x, rr -> {
                 if (rr == null || !rr.optBoolean("ok", true))
-                    android.widget.Toast.makeText(this, rr == null ? "Home Assistant nicht erreichbar" : rr.optString("text"),
+                    android.widget.Toast.makeText(this, rr == null ? T.s("Home Assistant nicht erreichbar", "Home Assistant not reachable") : rr.optString("text"),
                             android.widget.Toast.LENGTH_LONG).show();
             });
         }, null);
@@ -190,90 +190,90 @@ public class Start extends Activity {
     /** Fehlende Rechte deutlich zeigen (führt in die Einstellungen). */
     private void fehlendeRechte() {
         java.util.List<String> fehlt = new java.util.ArrayList<>();
-        if (!mikOk()) fehlt.add("Mikrofon");
-        if (!benOk()) fehlt.add("Benachrichtigungen");
-        if (!vollOk()) fehlt.add("Vollbild-Anrufe");
-        if (!ueberOk()) fehlt.add("Fenster über anderen Apps");
-        if (!fehlt.isEmpty()) hinweis("⚠  Einrichtung unvollständig", "Es fehlt: " + String.join(", ", fehlt) + ". Antippen zum Erlauben.",
+        if (!mikOk()) fehlt.add(T.s("Mikrofon", "Microphone"));
+        if (!benOk()) fehlt.add(T.s("Benachrichtigungen", "Notifications"));
+        if (!vollOk()) fehlt.add(T.s("Vollbild-Anrufe", "Full-screen calls"));
+        if (!ueberOk()) fehlt.add(T.s("Fenster über anderen Apps", "Window over other apps"));
+        if (!fehlt.isEmpty()) hinweis(T.s("⚠  Einrichtung unvollständig", "⚠  Setup incomplete"), T.s("Es fehlt: ", "Missing: ") + String.join(", ", fehlt) + T.s(". Antippen zum Erlauben.", ". Tap to allow."),
                 Gespraech.ROT, () -> gehe(EINST));
     }
 
     // ------------------------------------------------------------ Einstellungen
     private void einstellungen() {
-        unterKopf("Einstellungen");
+        unterKopf(T.s("Einstellungen", "Settings"));
         String ver = "";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
 
-        abschnitt("Berechtigungen");
+        abschnitt(T.s("Berechtigungen", "Permissions"));
         boolean mik = mikOk(), ben = benOk(), voll = vollOk(), ueber = ueberOk();
-        zeile((mik ? "✓ " : "✗ ") + "Mikrofon", 16, mik ? Gespraech.GRUEN : Gespraech.ROT);
-        zeile((ben ? "✓ " : "✗ ") + "Benachrichtigungen", 16, ben ? Gespraech.GRUEN : Gespraech.ROT);
-        zeile((voll ? "✓ " : "✗ ") + "Anruf im Vollbild (auch gesperrt)", 16, voll ? Gespraech.GRUEN : Gespraech.ROT);
-        zeile((ueber ? "✓ " : "✗ ") + "Hausruf-Fenster sofort zeigen (über anderen Apps)", 16, ueber ? Gespraech.GRUEN : Gespraech.ROT);
-        if (!mik || !ben) knopf("Rechte erteilen", () -> requestPermissions(new String[]{
+        zeile((mik ? "✓ " : "✗ ") + T.s("Mikrofon", "Microphone"), 16, mik ? Gespraech.GRUEN : Gespraech.ROT);
+        zeile((ben ? "✓ " : "✗ ") + T.s("Benachrichtigungen", "Notifications"), 16, ben ? Gespraech.GRUEN : Gespraech.ROT);
+        zeile((voll ? "✓ " : "✗ ") + T.s("Anruf im Vollbild (auch gesperrt)", "Call in full screen (also when locked)"), 16, voll ? Gespraech.GRUEN : Gespraech.ROT);
+        zeile((ueber ? "✓ " : "✗ ") + T.s("Hausruf-Fenster sofort zeigen (über anderen Apps)", "Show the intercom window right away (over other apps)"), 16, ueber ? Gespraech.GRUEN : Gespraech.ROT);
+        if (!mik || !ben) knopf(T.s("Rechte erteilen", "Grant permissions"), () -> requestPermissions(new String[]{
                 Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}, 1));
-        if (!voll) knopf("Vollbild-Anrufe erlauben", () -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+        if (!voll) knopf(T.s("Vollbild-Anrufe erlauben", "Allow full-screen calls"), () -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                 Uri.parse("package:" + getPackageName()))));
-        if (!ueber) knopf("Fenster über anderen Apps erlauben", () -> startActivity(
+        if (!ueber) knopf(T.s("Fenster über anderen Apps erlauben", "Allow window over other apps"), () -> startActivity(
                 new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
 
-        abschnitt("Nicht stören");
+        abschnitt(T.s("Nicht stören", "Do not disturb"));
         long bis = Anruf.prefs(this).getLong("stumm_bis", 0);
         if (System.currentTimeMillis() < bis) {
-            zeile("🔕 Aktiv bis " + android.text.format.DateFormat.format("HH:mm", bis) + " – Klingeln kommt nur still", 15, 0xFFFBBF24);
-            knopf("Wieder klingeln lassen", () -> { Anruf.prefs(this).edit().putLong("stumm_bis", 0).apply(); zeigen(); });
+            zeile(T.s("🔕 Aktiv bis ", "🔕 Active until ") + android.text.format.DateFormat.format("HH:mm", bis) + T.s(" – Klingeln kommt nur still", " – rings arrive silently"), 15, 0xFFFBBF24);
+            knopf(T.s("Wieder klingeln lassen", "Ring again"), () -> { Anruf.prefs(this).edit().putLong("stumm_bis", 0).apply(); zeigen(); });
         } else {
             int dauer = Anruf.prefs(this).getInt("stumm_dauer_min", 60), bisMin = Anruf.prefs(this).getInt("stumm_bis_min", 7 * 60);
-            knopf("Für " + dauerText(dauer) + " …", () -> stummFuer(dauer));
-            knopf(String.format(java.util.Locale.GERMANY, "Bis %02d:%02d Uhr …", bisMin / 60, bisMin % 60), () -> stummBis(bisMin));
+            knopf(T.s("Für ", "For ") + dauerText(dauer) + " …", () -> stummFuer(dauer));
+            knopf(String.format(java.util.Locale.GERMANY, T.s("Bis %02d:%02d Uhr …", "Until %02d:%02d …"), bisMin / 60, bisMin % 60), () -> stummBis(bisMin));
         }
-        erklaerung("Nur für diese App auf diesem Gerät: Klingeln und Hausruf kommen dann als stille Benachrichtigung.");
+        erklaerung(T.s("Nur für diese App auf diesem Gerät: Klingeln und Hausruf kommen dann als stille Benachrichtigung.", "Only for this app on this device: rings and intercom calls then arrive as a silent notification."));
 
-        abschnitt("Gespräch");
+        abschnitt(T.s("Gespräch", "Call"));
         boolean schwebend = "schwebend".equals(Anruf.prefs(this).getString("dock_stil", "durchgehend"));
-        knopf("Knopfleiste: " + (schwebend ? "schwebend (runde Knöpfe)" : "durchgehend") + "  ⇄", () -> {
+        knopf(T.s("Knopfleiste: ", "Button bar: ") + (schwebend ? T.s("schwebend (runde Knöpfe)", "floating (round buttons)") : "durchgehend") + "  ⇄", () -> {
             Anruf.prefs(this).edit().putString("dock_stil", schwebend ? "durchgehend" : "schwebend").apply(); zeigen();
         });
         boolean medien = "medien".equals(Anruf.prefs(this).getString("ton_kanal", "anruf"));
-        knopf("Lautstärketasten: " + (medien ? "Medien-Lautstärke" : "Anruf-Lautstärke (Medien folgt)") + "  ⇄", () -> {
+        knopf(T.s("Lautstärketasten: ", "Volume keys: ") + (medien ? T.s("Medien-Lautstärke", "Media volume") : T.s("Anruf-Lautstärke (Medien folgt)", "Call volume (media follows)")) + "  ⇄", () -> {
             Anruf.prefs(this).edit().putString("ton_kanal", medien ? "anruf" : "medien").apply(); zeigen();
         });
         String sp = Anruf.prefs(this).getString("sprechen", "ha");
-        knopf("Sprechen mit mehreren: " + ("einer".equals(sp) ? "immer nur einer (schnell)" : "gemischt".equals(sp)
-                ? "alle gleichzeitig" : "wie in Home Assistant") + " …", () -> wahl("Wie sollen mehrere sprechen?",
-                new String[]{"Wie in Home Assistant eingestellt", "Immer nur einer (schnell)", "Alle gleichzeitig (gemischt)"},
+        knopf(T.s("Sprechen mit mehreren: ", "Talking with several: ") + ("einer".equals(sp) ? T.s("immer nur einer (schnell)", "one at a time (fast)") : "gemischt".equals(sp)
+                ? T.s("alle gleichzeitig", "everyone at once") : T.s("wie in Home Assistant", "as in Home Assistant")) + " …", () -> wahl(T.s("Wie sollen mehrere sprechen?", "How should several people talk?"),
+                new String[]{T.s("Wie in Home Assistant eingestellt", "As set in Home Assistant"), T.s("Immer nur einer (schnell)", "One at a time (fast)"), T.s("Alle gleichzeitig (gemischt)", "Everyone at once (mixed)")},
                 new String[]{"ha", "einer", "gemischt"}, sp, w -> Anruf.prefs(this).edit().putString("sprechen", w).apply()));
-        erklaerung("Schnell: dein Mikrofon geht direkt an die Tür, kaum Verzögerung – es spricht immer nur einer. Gemischt: "
-                + "mehrere können gleichzeitig reden, die Stimme kommt etwa 0,3–0,8 s später an. Gilt, wenn du das Gespräch leitest.");
+        erklaerung(T.s("Schnell: dein Mikrofon geht direkt an die Tür, kaum Verzögerung – es spricht immer nur einer. Gemischt: ", "Fast: your microphone goes straight to the door, almost no delay – only one talks at a time. Mixed: ")
+                + T.s("mehrere können gleichzeitig reden, die Stimme kommt etwa 0,3–0,8 s später an. Gilt, wenn du das Gespräch leitest.", "several can talk at once, the voice arrives about 0.3–0.8 s later. Applies when you lead the call."));
         String sp2 = Anruf.prefs(this).getString("sparen", "aus");
-        knopf("Datensparmodus: " + ("immer".equals(sp2) ? "immer" : "mobil".equals(sp2) ? "nur mit mobilen Daten" : "aus") + " …",
-                () -> wahl("Datensparmodus", new String[]{"Aus – immer Live-Video", "Nur mit mobilen Daten (unterwegs)", "Immer"},
+        knopf(T.s("Datensparmodus: ", "Data saver: ") + ("immer".equals(sp2) ? "immer" : "mobil".equals(sp2) ? T.s("nur mit mobilen Daten", "only on mobile data") : "aus") + " …",
+                () -> wahl(T.s("Datensparmodus", "Data saver"), new String[]{T.s("Aus – immer Live-Video", "Off – always live video"), T.s("Nur mit mobilen Daten (unterwegs)", "Only on mobile data (away)"), T.s("Immer", "Always")},
                         new String[]{"aus", "mobil", "immer"}, sp2, w -> Anruf.prefs(this).edit().putString("sparen", w).apply()));
-        erklaerung("Standbild der Tür mit „Aktualisieren“ statt Live-Video; „Live starten“ schaltet Video und Sprechen trotzdem ein.");
+        erklaerung(T.s("Standbild der Tür mit „Aktualisieren“ statt Live-Video; „Live starten“ schaltet Video und Sprechen trotzdem ein.", "Still image of the door with \"Refresh\" instead of live video; \"Start live\" still turns on video and talking."));
         int ks = Anruf.prefs(this).getInt("klingel_s", 0);
-        knopf("Klingeln: " + (ks > 0 ? ks + " Sekunden" : "wie in Home Assistant (" + Anruf.letzter(this).optInt("dauer", 30) + " s)") + " …", () -> {
+        knopf(T.s("Klingeln: ", "Ringing: ") + (ks > 0 ? ks + T.s(" Sekunden", " seconds") : T.s("wie in Home Assistant (", "as in Home Assistant (") + Anruf.letzter(this).optInt("dauer", 30) + " s)") + " …", () -> {
             final int[] werte = {0, 15, 20, 30, 45, 60, 90, 120};
             String[] namen = new String[werte.length], ws = new String[werte.length];
-            for (int i = 0; i < werte.length; i++) { namen[i] = werte[i] == 0 ? "wie in Home Assistant" : werte[i] + " Sekunden"; ws[i] = "" + werte[i]; }
-            wahl("Wie lange klingeln?", namen, ws, "" + ks, w -> Anruf.prefs(this).edit().putInt("klingel_s", Integer.parseInt(w)).apply());
+            for (int i = 0; i < werte.length; i++) { namen[i] = werte[i] == 0 ? T.s("wie in Home Assistant", "as in Home Assistant") : werte[i] + T.s(" Sekunden", " seconds"); ws[i] = "" + werte[i]; }
+            wahl(T.s("Wie lange klingeln?", "How long to ring?"), namen, ws, "" + ks, w -> Anruf.prefs(this).edit().putInt("klingel_s", Integer.parseInt(w)).apply());
         });
 
         JSONObject l = Anruf.letzter(this);
         if (l.length() > 0) {
-            abschnitt("Testen");
-            knopf("Probeanruf", () -> {   // erst HA (echter Anruf: Foto, Tür öffnen, Schalter); geht das nicht, nur hier üben
-                android.widget.Toast.makeText(this, "Probeanruf wird angefordert …", android.widget.Toast.LENGTH_SHORT).show();
+            abschnitt(T.s("Testen", "Test"));
+            knopf(T.s("Probeanruf", "Test call"), () -> {   // erst HA (echter Anruf: Foto, Tür öffnen, Schalter); geht das nicht, nur hier üben
+                android.widget.Toast.makeText(this, T.s("Probeanruf wird angefordert …", "Requesting test call …"), android.widget.Toast.LENGTH_SHORT).show();
                 Anruf.probeAnfordern(l, r -> {
                     if (r == null) probeLokal(l);
                     else if (!r.isEmpty()) android.widget.Toast.makeText(this, "Home Assistant: " + r, android.widget.Toast.LENGTH_LONG).show();
                 });
             });
-            erklaerung("Lässt nur dieses Gerät klingeln – mit Bild der Tür, wie bei einem echten Klingeln.");
+            erklaerung(T.s("Lässt nur dieses Gerät klingeln – mit Bild der Tür, wie bei einem echten Klingeln.", "Rings only this device – with the door picture, like a real ring."));
         }
 
-        abschnitt("Über");
-        zeile(l.length() == 0 ? "Noch nicht mit Home Assistant verbunden" : "Mit Home Assistant verbunden", 15, Gespraech.GRAU);
-        knopf("Nach Update suchen (Play Store)", () -> {
+        abschnitt(T.s("Über", "About"));
+        zeile(l.length() == 0 ? T.s("Noch nicht mit Home Assistant verbunden", "Not connected to Home Assistant yet") : T.s("Mit Home Assistant verbunden", "Connected to Home Assistant"), 15, Gespraech.GRAU);
+        knopf(T.s("Nach Update suchen (Play Store)", "Check for updates (Play Store)"), () -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName()))); }
             catch (Exception e) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName()))); }
         });
@@ -282,19 +282,19 @@ public class Start extends Activity {
 
     private void nichtStoerenWahl() {
         int dauer = Anruf.prefs(this).getInt("stumm_dauer_min", 60), bisMin = Anruf.prefs(this).getInt("stumm_bis_min", 7 * 60);
-        String[] namen = {"Für " + dauerText(dauer), String.format(java.util.Locale.GERMANY, "Bis %02d:%02d Uhr", bisMin / 60, bisMin % 60),
-                "Andere Dauer …", "Andere Uhrzeit …"};
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Nicht stören")
+        String[] namen = {T.s("Für ", "For ") + dauerText(dauer), String.format(java.util.Locale.GERMANY, T.s("Bis %02d:%02d Uhr", "Until %02d:%02d"), bisMin / 60, bisMin % 60),
+                T.s("Andere Dauer …", "Other duration …"), T.s("Andere Uhrzeit …", "Other time …")};
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(T.s("Nicht stören", "Do not disturb"))
                 .setItems(namen, (dd, w) -> {
                     if (w == 0) stummSetzen(System.currentTimeMillis() + dauer * 60_000L);
                     else if (w == 1) stummSetzen(bisZeit(bisMin));
                     else if (w == 2) stummFuer(dauer);
                     else stummBis(bisMin);
-                }).setNegativeButton("Abbrechen", null).show();
+                }).setNegativeButton(T.s("Abbrechen", "Cancel"), null).show();
     }
 
     private void stummFuer(int dauer) {
-        rad("Wie lange nicht stören? (Std : Min)", dauer, m -> {
+        rad(T.s("Wie lange nicht stören? (Std : Min)", "Do not disturb for how long? (h : min)"), dauer, m -> {
             if (m <= 0) return;
             Anruf.prefs(this).edit().putInt("stumm_dauer_min", m).apply();
             stummSetzen(System.currentTimeMillis() + m * 60_000L);
@@ -302,7 +302,7 @@ public class Start extends Activity {
     }
 
     private void stummBis(int bisMin) {
-        rad("Nicht stören bis (Uhrzeit)", bisMin, m -> { Anruf.prefs(this).edit().putInt("stumm_bis_min", m).apply(); stummSetzen(bisZeit(m)); });
+        rad(T.s("Nicht stören bis (Uhrzeit)", "Do not disturb until (time)"), bisMin, m -> { Anruf.prefs(this).edit().putInt("stumm_bis_min", m).apply(); stummSetzen(bisZeit(m)); });
     }
 
     private static long bisZeit(int m) {
@@ -318,7 +318,7 @@ public class Start extends Activity {
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(titel)
                 .setSingleChoiceItems(namen, Math.max(0, java.util.Arrays.asList(werte).indexOf(akt)), (dd, w) -> {
                     ok.accept(werte[w]); dd.dismiss(); zeigen();
-                }).setNegativeButton("Abbrechen", null).show();
+                }).setNegativeButton(T.s("Abbrechen", "Cancel"), null).show();
     }
 
     private boolean mikOk() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
@@ -327,7 +327,7 @@ public class Start extends Activity {
     private boolean ueberOk() { return Settings.canDrawOverlays(this); }
 
     private static String dauerText(int m) {
-        return m % 60 == 0 ? (m / 60) + (m == 60 ? " Stunde" : " Stunden") : m < 60 ? m + " Min" : (m / 60) + " Std " + (m % 60) + " Min";
+        return m % 60 == 0 ? (m / 60) + (m == 60 ? T.s(" Stunde", " hour") : T.s(" Stunden", " hours")) : m < 60 ? m + T.s(" Min", " min") : (m / 60) + T.s(" Std ", " h ") + (m % 60) + T.s(" Min", " min");
     }
 
     /** Uhrzeit-Rad (Drehräder, 24 h); Ergebnis in Minuten. */
@@ -340,7 +340,7 @@ public class Start extends Activity {
 
     /** Probeanruf ohne HA: altes Foto aus dem Verlauf, Tür öffnen geht dabei nicht. Wird nicht als "Zuletzt" gespeichert. */
     private void probeLokal(JSONObject l) {
-        android.widget.Toast.makeText(this, "Home Assistant nicht erreichbar – Probe nur auf diesem Gerät", android.widget.Toast.LENGTH_LONG).show();
+        android.widget.Toast.makeText(this, T.s("Home Assistant nicht erreichbar – Probe nur auf diesem Gerät", "Home Assistant not reachable – test only on this device"), android.widget.Toast.LENGTH_LONG).show();
         try {
             JSONObject j = new JSONObject(l.toString()).put("id", "probe_" + System.currentTimeMillis()).put("webhook", "")
                     .put("webhook_extern", "").put("oeffnen", false);
@@ -355,9 +355,9 @@ public class Start extends Activity {
 
     // ------------------------------------------------------------ Wer war da
     private void verlauf() {
-        unterKopf("Wer war da");
+        unterKopf(T.s("Wer war da", "Who was there"));
         JSONArray v = Anruf.verlaufListe(this);
-        if (v.length() == 0) { zeile("Noch niemand.", 15, Gespraech.GRAU); return; }
+        if (v.length() == 0) { zeile(T.s("Noch niemand.", "Nobody yet."), 15, Gespraech.GRAU); return; }
         java.io.File ordner = new java.io.File(getFilesDir(), "verlauf");
         for (int i = 0; i < v.length(); i++) {
             JSONObject e = v.optJSONObject(i);
@@ -386,7 +386,7 @@ public class Start extends Activity {
         kopf.setGravity(Gravity.CENTER_VERTICAL);
         TextView pfeil = text("‹", 34, Gespraech.SCHRIFT);
         pfeil.setPadding(0, 0, (int) (14 * d), (int) (4 * d));
-        pfeil.setContentDescription("Zurück");
+        pfeil.setContentDescription(T.s("Zurück", "Back"));
         pfeil.setOnClickListener(v -> gehe(START));
         kopf.addView(pfeil);
         kopf.addView(text(titel, 26, Gespraech.SCHRIFT));

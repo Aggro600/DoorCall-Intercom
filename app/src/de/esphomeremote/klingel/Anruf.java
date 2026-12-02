@@ -76,7 +76,7 @@ public final class Anruf {
         try { return App.ctx.getPackageManager().getPackageInfo(App.ctx.getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
     }
 
-    static String name() { return cfg.optString("name", "Tür"); }
+    static String name() { return cfg.optString("name", T.s("Tür", "Door")); }
     static String id() { return cfg.optString("id", ""); }
 
     // ---------- Telecom-Konto ----------
@@ -182,9 +182,9 @@ public final class Anruf {
             verlauf(c, "stumm");
             nm(c).notify(N_VERPASST, new Notification.Builder(c, K_STILL)
                     .setSmallIcon(R.drawable.ic_klingel)
-                    .setContentTitle(name() + " (stumm)")
-                    .setContentText("Geklingelt um " + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date())
-                            + " – Nicht stören bis " + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date(stummBis)))
+                    .setContentTitle(name() + T.s(" (stumm)", " (muted)"))
+                    .setContentText(T.s("Geklingelt um ", "Rang at ") + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date())
+                            + T.s(" – Nicht stören bis ", " – Do not disturb until ") + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date(stummBis)))
                     .setLargeIcon(bild)
                     .setStyle(bild == null ? null : new Notification.BigPictureStyle().bigPicture(bild).bigLargeIcon((Icon) null))
                     .setContentIntent(PendingIntent.getActivity(c, 4, new Intent(c, Start.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
@@ -290,7 +290,7 @@ public final class Anruf {
         Notification n = new Notification.Builder(c, still ? K_KLINGELN_STILL : K_KLINGELN)
                 .setSmallIcon(R.drawable.ic_klingel)
                 .setContentTitle(name())
-                .setContentText(cfg.optString("hinweis", "Es klingelt"))
+                .setContentText(cfg.optString("hinweis", T.s("Es klingelt", "Someone is ringing")))
                 .setLargeIcon(bild)
                 .setCategory(Notification.CATEGORY_CALL)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -298,7 +298,7 @@ public final class Anruf {
                 .setFullScreenIntent(voll, true)
                 .setContentIntent(ansehen)
                 .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_klingel),
-                        haus() ? "Ansehen" : "Video ansehen", ansehen).build())
+                        haus() ? T.s("Ansehen", "View") : T.s("Video ansehen", "Watch video"), ansehen).build())
                 .setStyle(Notification.CallStyle.forIncomingCall(p, nein, ja))
                 .setOnlyAlertOnce(leise || nurBild)
                 .build();
@@ -391,7 +391,7 @@ public final class Anruf {
         kanaele(c);
         nm(c).notify(N_BEENDET, new Notification.Builder(c, K_MITSCHAUEN)
                 .setSmallIcon(R.drawable.ic_klingel)
-                .setContentTitle(name() + ": Gespräch beendet")
+                .setContentTitle(name() + T.s(": Gespräch beendet", ": call ended"))
                 .setContentText(grund)
                 .setAutoCancel(true)
                 .setTimeoutAfter(10 * 60_000L)
@@ -408,13 +408,13 @@ public final class Anruf {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         nm(c).notify(N_ANGEBOT, new Notification.Builder(c, K_MITSCHAUEN)
                 .setSmallIcon(R.drawable.ic_klingel)
-                .setContentTitle(a.optString("name", "Tür") + ": Gespräch läuft")
-                .setContentText(a.optString("hinweis", "Jemand spricht mit der Tür") + ("haus".equals(a.optString("art")) ? " – antippen zum Dazukommen" : " – antippen zum Mitschauen"))
+                .setContentTitle(a.optString("name", T.s("Tür", "Door")) + T.s(": Gespräch läuft", ": call in progress"))
+                .setContentText(a.optString("hinweis", T.s("Jemand spricht mit der Tür", "Someone is talking to the door")) + ("haus".equals(a.optString("art")) ? T.s(" – antippen zum Dazukommen", " – tap to join") : T.s(" – antippen zum Mitschauen", " – tap to watch along")))
                 .setCategory(Notification.CATEGORY_CALL)
                 .setOngoing(true)
                 .setTimeoutAfter(30 * 60_000L)
                 .setContentIntent(los)
-                .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_annehmen), "haus".equals(a.optString("art")) ? "Dazukommen" : "Mitschauen", los).build())
+                .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_annehmen), "haus".equals(a.optString("art")) ? T.s("Dazukommen", "Join") : T.s("Mitschauen", "Watch along"), los).build())
                 .build());
     }
 
@@ -448,7 +448,7 @@ public final class Anruf {
         cfg = neu;
         angebotWeg(c, "");
         bild = null;
-        verlauf(c, haus() ? "Hausruf" : "Tür angerufen");
+        verlauf(c, haus() ? T.s("Hausruf", "Intercom") : T.s("Tür angerufen", "Door called"));
         zustand = KLINGELT;
         beginn = System.currentTimeMillis();
         kontoAnmelden(c);
@@ -505,8 +505,8 @@ public final class Anruf {
                 PendingIntent.FLAG_IMMUTABLE);
         nm(c).notify(N_VERPASST, new Notification.Builder(c, K_VERPASST)
                 .setSmallIcon(R.drawable.ic_klingel)
-                .setContentTitle("Verpasst: " + n)
-                .setContentText("Geklingelt um " + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date()))
+                .setContentTitle(T.s("Verpasst: ", "Missed: ") + n)
+                .setContentText(T.s("Geklingelt um ", "Rang at ") + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date()))
                 .setCategory(Notification.CATEGORY_MISSED_CALL)
                 .setLargeIcon(bild)
                 .setStyle(bild == null ? null : new Notification.BigPictureStyle().bigPicture(bild).bigLargeIcon((Icon) null))
@@ -538,7 +538,7 @@ public final class Anruf {
         if (zustand == AKTIV && test && !anrufId.isEmpty() && anrufId.equals(id())) { ende(c, null, DisconnectCause.LOCAL); return; }
         if (zustand != KLINGELT) return;
         if (!anrufId.isEmpty() && !anrufId.equals(id())) return;
-        verlaufAusgang(c, "woanders angenommen");
+        verlaufAusgang(c, T.s("woanders angenommen", "answered elsewhere"));
         ende(c, null, DisconnectCause.ANSWERED_ELSEWHERE);
     }
 
@@ -603,7 +603,7 @@ public final class Anruf {
                     }
                 } catch (Exception e) { Log.w(TAG, "Meldung " + aktion + " " + (url == innen ? "innen" : "außen") + ": " + e); }
             }
-            if (antwort != null) H.post(() -> antwort.accept("!Keine Verbindung"));
+            if (antwort != null) H.post(() -> antwort.accept(T.s("!Keine Verbindung", "!No connection")));
         }).start();
     }
 
@@ -695,15 +695,15 @@ public final class Anruf {
     static void kanaele(Context c) {
         NotificationManager m = nm(c);
         if (m.getNotificationChannel(K_MITSCHAUEN) == null) {
-            NotificationChannel k = new NotificationChannel(K_MITSCHAUEN, "Mitschauen", NotificationManager.IMPORTANCE_DEFAULT);
-            k.setDescription("Gespräch an der Tür läuft auf einem anderen Gerät – antippen zum Mitschauen");
+            NotificationChannel k = new NotificationChannel(K_MITSCHAUEN, T.s("Mitschauen", "Watch along"), NotificationManager.IMPORTANCE_DEFAULT);
+            k.setDescription(T.s("Gespräch an der Tür läuft auf einem anderen Gerät – antippen zum Mitschauen", "A call at the door is running on another device – tap to watch along"));
             k.setSound(null, null);
             k.enableVibration(false);
             m.createNotificationChannel(k);
         }
         if (m.getNotificationChannel(K_KLINGELN) == null) {
-            NotificationChannel k = new NotificationChannel(K_KLINGELN, "Klingeln", NotificationManager.IMPORTANCE_HIGH);
-            k.setDescription("Es klingelt an der Tür (wie ein Anruf)");
+            NotificationChannel k = new NotificationChannel(K_KLINGELN, T.s("Klingeln", "Ringing"), NotificationManager.IMPORTANCE_HIGH);
+            k.setDescription(T.s("Es klingelt an der Tür (wie ein Anruf)", "Someone is ringing at the door (like a call)"));
             k.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
@@ -714,15 +714,15 @@ public final class Anruf {
             m.createNotificationChannel(k);
         }
         if (m.getNotificationChannel(K_KLINGELN_STILL) == null) {
-            NotificationChannel k = new NotificationChannel(K_KLINGELN_STILL, "Klingeln (lautlos)", NotificationManager.IMPORTANCE_HIGH);
-            k.setDescription("Es klingelt an der Tür – nur anzeigen, ohne Ton (in DoorCall für dieses Gerät „lautlos“)");
+            NotificationChannel k = new NotificationChannel(K_KLINGELN_STILL, T.s("Klingeln (lautlos)", "Ringing (silent)"), NotificationManager.IMPORTANCE_HIGH);
+            k.setDescription(T.s("Es klingelt an der Tür – nur anzeigen, ohne Ton (in DoorCall für dieses Gerät „lautlos“)", "Someone is ringing at the door – only shown, no sound (\"silent\" for this device in DoorCall)"));
             k.setSound(null, null);
             k.enableVibration(false);
             k.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             m.createNotificationChannel(k);
         }
         if (m.getNotificationChannel(K_LAUFEND) == null) {   // v2: auch auf dem Sperrbildschirm sichtbar, ohne Ton
-            NotificationChannel l = new NotificationChannel(K_LAUFEND, "Laufendes Gespräch", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel l = new NotificationChannel(K_LAUFEND, T.s("Laufendes Gespräch", "Ongoing call"), NotificationManager.IMPORTANCE_DEFAULT);
             l.setSound(null, null);
             l.enableVibration(false);
             l.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -730,9 +730,9 @@ public final class Anruf {
         }
         if (m.getNotificationChannel("laufend_v1") != null) m.deleteNotificationChannel("laufend_v1");
         if (m.getNotificationChannel(K_STILL) == null)
-            m.createNotificationChannel(new NotificationChannel(K_STILL, "Klingeln bei Nicht stören", NotificationManager.IMPORTANCE_LOW));
+            m.createNotificationChannel(new NotificationChannel(K_STILL, T.s("Klingeln bei Nicht stören", "Ringing during Do not disturb"), NotificationManager.IMPORTANCE_LOW));
         if (m.getNotificationChannel(K_VERPASST) == null)
-            m.createNotificationChannel(new NotificationChannel(K_VERPASST, "Verpasstes Klingeln", NotificationManager.IMPORTANCE_DEFAULT));
+            m.createNotificationChannel(new NotificationChannel(K_VERPASST, T.s("Verpasstes Klingeln", "Missed ring"), NotificationManager.IMPORTANCE_DEFAULT));
     }
 
     /** Wie lange es klingelt: Einstellung in der App (Sekunden), sonst der Wert aus Home Assistant. */

@@ -42,5 +42,21 @@
         }
       }
     }
+  },
+  "selector": {
+    "art": {
+      "options": {
+        "normal": "Normal – wie am Gerät eingestellt",
+        "laut": "Laut – Lautstärke erzwingen",
+        "lautlos": "Lautlos – nur anzeigen",
+        "durchstellen": "Direkt durchstellen – nimmt automatisch an"
+      }
+    },
+    "runde": {
+      "options": {
+        "alle": "Alle – alle klingeln weiter",
+        "einer": "Einer – wer zuerst annimmt, spricht"
+      }
+    }
   }
 }

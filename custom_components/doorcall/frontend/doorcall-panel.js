@@ -1,6 +1,169 @@
 // DoorCall Intercom - Seite in der Seitenleiste (2026-11-21): Klingeln, Geräte, Gruppen, Gesprächsrunde, Sprechen.
 // Speichert jede Änderung sofort (doorcall/save bzw. doorcall/gruppen).
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Sprache (2026-12-02, GitHub-Issue #1): Quelltext bleibt deutsch; ist Home Assistant nicht auf Deutsch eingestellt,
+// werden Texte, Tooltips und Platzhalter nach dem Zeichnen über diese Tabelle ins Englische übersetzt.
+let SPRACHE = "en";
+const EN = () => !String(SPRACHE).toLowerCase().startsWith("de");
+const EN_TEXTE = {
+  "Lade DoorCall …": "Loading DoorCall …",
+  "Einstellungen wurden aus ESPHomeRemote übernommen.": "Settings were imported from ESPHomeRemote.",
+  "Anleitung": "Guide",
+  "Klingeln an der Tür kommt als echter Anruf auf Handys und Tablets (App „Türklingel“ und Home-Assistant-App nötig). Nach dem Annehmen: Live-Bild, Gegensprechen über go2rtc, Tür öffnen, Schalter und Ansagen. Mehrere Geräte bilden eine Gesprächsrunde.":
+    "A ring at the door arrives as a real call on phones and tablets (needs the app \"Türklingel\" and the Home Assistant app). After answering: live video, two-way audio via go2rtc, open the door, switches and announcements. Several devices form a call round.",
+  "Geräte für DoorCall": "Devices for DoorCall",
+  "Einrichtung": "Setup",
+  "Nur ausgewählte Geräte": "Only selected devices",
+  "Alle Geräte automatisch": "All devices automatically",
+  "Aus": "Off",
+  "Alle automatisch:": "All automatically:",
+  "Jedes Handy/Tablet mit Home-Assistant-App bekommt einen stillen Gruß (es klingelt nicht). Hat es die App „Türklingel“, ist es danach dabei (Probeanruf, Hausruf, Dazuholen).":
+    "Every phone/tablet with the Home Assistant app gets a silent greeting (it does not ring). If it has the app \"Türklingel\", it takes part from then on (test call, intercom call, bring in).",
+  "Aus:": "Off:",
+  "Es wird kein Gerät mehr eingerichtet und keins nimmt neu teil – nur die angehakten Geräte bleiben nutzbar.":
+    "No more devices are set up and none joins anew – only the ticked devices stay usable.",
+  "Nur ausgewählte:": "Only selected:",
+  "Nur angehakte Geräte bekommen den stillen Gruß und dürfen DoorCall nutzen. Andere werden abgewiesen, auch wenn sie die App haben, und tauchen nirgends auf (auch nicht beim Hausruf).":
+    "Only ticked devices get the silent greeting and may use DoorCall. Others are rejected even if they have the app, and appear nowhere (not even for intercom calls).",
+  "✓ = App verbunden.": "✓ = app connected.",
+  "Jetzt Geräte suchen": "Search devices now",
+  "Einstellungen je Gerät": "Per-device settings",
+  "Lautstärke beim Klingeln:": "Ring volume:",
+  "„wie Klingel“ nimmt die Mindestlautstärke der Klingel, „wie am Gerät“ klingelt normal (lautlos bleibt lautlos), „lautlos“ zeigt den Anruf nur an (kein Ton, keine Vibration), ein Wert erzwingt diese Lautstärke.":
+    "\"as doorbell\" uses the doorbell's minimum volume, \"as on the device\" rings normally (silent stays silent), \"silent\" only shows the call (no sound, no vibration), a value forces that volume.",
+  "Anzeige:": "Display:",
+  "„Popup“ zeigt den Anruf als Meldung oben, „Vollbild“ öffnet gleich das Fenster mit Live-Bild (braucht „Über anderen Apps anzeigen“). Bei jeder Klingel lässt sich das je Gerät noch abweichend einstellen.":
+    "\"Popup\" shows the call as a notification at the top, \"Full screen\" opens the live-video window right away (needs \"Display over other apps\"). Each doorbell can override this per device.",
+  "Darf durchgestellt werden:": "May be put through:",
+  "beim Hausruf „Direkt durchstellen“ nimmt dieses Gerät automatisch an (Mikro dort zuerst stumm).":
+    "for an intercom call with \"Put through directly\" this device answers automatically (its mic starts muted).",
+  "Lautstärke": "Volume",
+  "Gilt, solange die Home-Assistant-App das Gerät zu Hause meldet": "Applies while the Home Assistant app reports the device at home",
+  "Zu Hause": "At home",
+  "wie Lautstärke": "as volume",
+  "Anzeige": "Display",
+  "Darf durchgestellt werden": "May be put through",
+  "Ruhe-Zonen": "Quiet zones",
+  "Ist ein Gerät in einer seiner Ruhe-Zonen (z. B. auf der Arbeit), klingelt DoorCall dort nicht – weder Haustür noch Hausruf, Dazuholen oder Mitschauen. Entscheidet Home Assistant über den Standort der Home-Assistant-App (device_tracker), unabhängig vom „Nicht stören“ des Handys. Ein Probeanruf an genau dieses Gerät klingelt trotzdem. Tipp: Zonen unter ~150 m Radius erkennt das Handy oft nicht zuverlässig.":
+    "While a device is in one of its quiet zones (e.g. at work), DoorCall does not ring there – no door, intercom call, bring in or watch along. Home Assistant decides by the location of the Home Assistant app (device_tracker), independent of the phone's Do Not Disturb. A test call to exactly this device still rings. Tip: phones often don't detect zones with a radius below ~150 m reliably.",
+  "Klingel hinzufügen": "Add doorbell",
+  "Gruppen": "Groups",
+  "Gruppen gelten für alle Klingeln. Eine Klingel kann eine Gruppe anrufen; im Gespräch kann die Leitung Gruppen „dazuholen“.":
+    "Groups apply to all doorbells. A doorbell can call a group; during a call the lead can \"bring in\" groups.",
+  "Name, z. B. Handys": "Name, e.g. Phones",
+  "Gruppe löschen": "Delete group",
+  "Gruppe": "Group",
+  "Eigene Knöpfe im Anruf (z. B. Licht Treppenhaus)": "Own buttons in the call (e.g. staircase light)",
+  "Schalter mit Status im Anruf, antippen schaltet um (z. B. „Nach Klingeln immer öffnen“)": "Switches with state in the call, tap to toggle (e.g. \"Always open after ringing\")",
+  "Anzeigen im Anruf (z. B. Schloss, Türkontakt)": "Displays in the call (e.g. lock, door contact)",
+  "Entfernen": "Remove",
+  "Hinzufügen": "Add",
+  "Klingel löschen": "Delete doorbell",
+  "Wenn dieser Zustand auf „an“ geht (bei Knopf/Ereignis: bei jeder Änderung), wird angerufen": "Calls when this turns \"on\" (button/event: on every change)",
+  "Auslöser": "Trigger",
+  "Für das Anruferbild und das Foto bei „verpasst“": "For the caller picture and the photo of a missed call",
+  "Kamera": "Camera",
+  "— wählen —": "— choose —",
+  "— keiner —": "— none —",
+  "— keine —": "— none —",
+  "— nicht —": "— none —",
+  "— erste —": "— first —",
+  "Geräte, die klingeln (Home-Assistant-App + App „Türklingel“):": "Devices that ring (Home Assistant app + app \"Türklingel\"):",
+  "Kein Gerät mit Home-Assistant-App gefunden.": "No device with the Home Assistant app found.",
+  "Gruppen:": "Groups:",
+  "(leer)": "(empty)",
+  "Adresse von go2rtc (z. B. aus Frigate)": "Address of go2rtc (e.g. from Frigate)",
+  "Name des Streams in go2rtc": "Name of the stream in go2rtc",
+  "z. B. haustur": "e.g. front_door",
+  "Klingeln": "Ring",
+  "Kameras im Gespräch umschaltbar (📷-Knopf; der Ton bleibt bei der Tür). Andere Klingeln mit demselben go2rtc sind automatisch dabei. Weitere Streams – bis 8:":
+    "Cameras switchable in the call (📷 button; the sound stays with the door). Other doorbells on the same go2rtc are included automatically. Further streams – up to 8:",
+  "Stream (z. B. garten)": "Stream (e.g. garden)",
+  "Klingeln (für Geräte „wie Klingel“)": "Ring (for devices \"as doorbell\")",
+  "wie Klingel": "as doorbell",
+  "wie am Gerät": "as on the device",
+  "wie am Gerät (normal)": "as on the device (normal)",
+  "lautlos": "silent",
+  "Mindestlautstärke der Klingel": "minimum volume of the doorbell",
+  "Vollbild": "Full screen",
+  "Klingeln und Anzeige bei dieser Klingel (leer = wie beim Gerät eingestellt):": "Ringing and display for this doorbell (empty = as set for the device):",
+  "Ist ein Handy lautlos, auf Vibration oder leiser als dieser Wert, klingelt die App trotzdem – über den Wecker-Kanal (wie ein Wecker, auch bei „lautlos“) mit dieser Lautstärke. Nach dem Klingeln wird die Lautstärke zurückgestellt. „wie am Gerät“: es gilt die Lautstärke des Handys. „lautlos“: der Anruf wird nur angezeigt, ohne Ton und Vibration. Gilt für alle Geräte, die bei „Einstellungen je Gerät“ auf „wie Klingel“ stehen. „Nicht stören“ in der App Türklingel bleibt still.":
+    "If a phone is silent, on vibrate or quieter than this value, the app rings anyway – through the alarm channel (like an alarm clock, even when \"silent\") at this volume. The volume is restored after ringing. \"as on the device\": the phone's volume applies. \"silent\": the call is only shown, without sound and vibration. Applies to all devices set to \"as doorbell\" under \"Per-device settings\". Do Not Disturb in the app Türklingel stays silent.",
+  "Gesprächsrunde": "Call round",
+  "Wer zuerst annimmt, leitet. Die anderen Geräte können als Gast mitschauen; die Leitung kann das sperren und Geräte dazuholen.":
+    "Whoever answers first leads. The other devices can watch along as guests; the lead can lock that and bring in devices.",
+  "Mitschauen auf den anderen Geräten erlauben": "Allow watching along on the other devices",
+  "Sonst darf nur die Leitung Tür öffnen, Schalter, Ansagen und eigene Knöpfe benutzen": "Otherwise only the lead may open the door and use switches, announcements and own buttons",
+  "Gäste dürfen bedienen (Tür, Schalter, Ansagen)": "Guests may operate (door, switches, announcements)",
+  "Sprechen mehrerer Geräte": "Speaking of several devices",
+  "Schnell – immer nur einer spricht": "Fast – one at a time",
+  "Gemischt – alle gleichzeitig (mit Verzögerung)": "Mixed – everyone at once (with delay)",
+  "Gemischt:": "Mixed:",
+  "Jedes Gerät schickt sein Mikrofon an Home Assistant, HA mischt alle Stimmen und go2rtc spielt das Ergebnis an der Tür ab. Mehrere können gleichzeitig reden, die Stimme kommt aber etwa 0,3–0,8 s später draußen an (Puffer und Umwandlung). Bild und Ton von draußen sind nicht verzögert.":
+    "Every device sends its mic to Home Assistant, HA mixes all voices and go2rtc plays the result at the door. Several can talk at once, but the voice arrives outside about 0.3–0.8 s later (buffering and conversion). Video and sound from outside are not delayed.",
+  "Schnell:": "Fast:",
+  "Das Mikrofon geht direkt per WebRTC an die Tür – kaum Verzögerung. Macht jemand anderes sein Mikrofon an, wird das vorige automatisch stumm (zwei Mikrofone direkt würden sich draußen zerhacken).":
+    "The mic goes straight to the door via WebRTC – almost no delay. When someone else turns on their mic, the previous one is muted automatically (two direct mics would chop each other up outside).",
+  "Die Leitung kann im Gespräch umstellen und einzelne Mikrofone sperren.": "The lead can switch this during the call and lock single microphones.",
+  "Tür und Bedienung im Anruf": "Door and controls in the call",
+  "Wird im Anruf mit „Tür öffnen“ (zweimal tippen) geschaltet": "Switched in the call with \"Open door\" (tap twice)",
+  "Tür öffnen mit": "Open door with",
+  "Knopf „Tür öffnen“ im Anruf freigeben": "Enable the \"Open door\" button in the call",
+  "Auswahl, die beim Wählen eine Ansage abspielt (z. B. Reolink „Schnellantwort-Nachricht abspielen“)": "Select that plays an announcement when chosen (e.g. Reolink \"Play quick reply message\")",
+  "Schnellantworten": "Quick replies",
+  "Wenn in der App „danach Tür öffnen“ angehakt ist": "When \"open the door afterwards\" is ticked in the app",
+  "Tür öffnen nach Ansage": "Open door after announcement",
+  "Ist in der App schon ausgewählt": "Already selected in the app",
+  "Vorausgewählte Schnellantwort": "Pre-selected quick reply",
+  "Reihenfolge der Schnellantworten in der App (Pfeile), Haken = anzeigen:": "Order of the quick replies in the app (arrows), tick = show:",
+  "Menü im Anruf (aufgezogenes Blatt): Reihenfolge und was sichtbar ist": "Menu in the call (pulled-up sheet): order and what is visible",
+  "nach oben": "up",
+  "nach unten": "down",
+  "Tür öffnen": "Open door",
+  "Gespräch (Leitung: dazuholen, mitschauen, sprechen)": "Call (lead: bring in, watch along, speaking)",
+  "Schalter": "Switches",
+  "Eigene Knöpfe": "Own buttons",
+  "Die Leitung kann es im Gespräch jederzeit umschalten": "The lead can switch it at any time during the call",
+  "Gäste dürfen mitleiten (dazuholen, Mitschauen sperren, Sprechen umstellen, Mikros sperren)": "Guests may co-lead (bring in, lock watching, switch speaking, lock mics)",
+  "Probeanruf": "Test call",
+  "klingelt auf allen eingestellten Geräten": "rings on all configured devices",
+  "Alle Geräte sind schon bekannt.": "All devices are already known.",
+  "„Tür öffnen“ im Anruf freigeben? Wer den Anruf angenommen hat – oder bei wem es gerade klingelt –, kann dann die Tür öffnen (zweimal tippen).":
+    "Enable \"Open door\" in the call? Whoever answered the call – or whose device is ringing – can then open the door (tap twice).",
+};
+// Texte mit Werten darin
+const EN_MUSTER = [
+  [/^wie Gerät \((.*)\)$/, (m) => `as device (${tr(m[1])})`],
+  [/^mindestens (\d+) %$/, (m) => `at least ${m[1]} %`],
+  [/^(.*) – bis (\d+):$/, (m) => `${tr(m[1])} – up to ${m[2]}:`],
+  [/^DoorCall nicht erreichbar: (.*)$/, (m) => `DoorCall not reachable: ${m[1]}`],
+  [/^Nicht gespeichert: (.*)$/, (m) => `Not saved: ${m[1]}`],
+  [/^Gruppen: (.*)$/, (m) => `Groups: ${m[1]}`],
+  [/^Gerät: (.*)$/, (m) => `Device: ${m[1]}`],
+  [/^Ruhe-Zonen: (.*)$/, (m) => `Quiet zones: ${m[1]}`],
+  [/^Freigabe: (.*)$/, (m) => `Devices: ${m[1]}`],
+  [/^Suchen: (.*)$/, (m) => `Search: ${m[1]}`],
+  [/^Eingerichtet wird: (.*)$/, (m) => `Setting up: ${m[1]}`],
+  [/^Gefragt: (.*) – Geräte mit App melden sich in ein paar Sekunden\.$/, (m) => `Asked: ${m[1]} – devices with the app report back in a few seconds.`],
+  [/^Probeanruf „(.*)“ geschickt\.$/, (m) => `Test call "${m[1]}" sent.`],
+  [/^Probeanruf: (.*)$/, (m) => `Test call: ${m[1]}`],
+];
+function tr(s) {
+  if (!EN() || !s) return s;
+  const k = String(s).replace(/\s+/g, " ").trim();
+  if (!k) return s;
+  let out = EN_TEXTE[k];
+  if (out === undefined) for (const [re, f] of EN_MUSTER) { const m = k.match(re); if (m) { out = f(m); break; } }
+  if (out === undefined) return s;
+  return String(s).match(/^\s*/)[0] + out + String(s).match(/\s*$/)[0];
+}
+function uebersetzen(root) {
+  if (!EN()) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentNode?.nodeName === "STYLE" ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  for (const el of root.querySelectorAll("[title],[placeholder]")) for (const a of ["title", "placeholder"]) {
+    const v = el.getAttribute(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+}
 const AUSLOESER = ["binary_sensor", "input_boolean", "switch", "button", "input_button", "event"];
 const TUEREN = ["switch", "button", "input_button", "lock", "script", "input_boolean"];
 const LISTEN = {
@@ -14,15 +177,15 @@ const LEER = () => ({ geraete: [], gruppen: [], go2rtc: "", src: "", dauer: 30, 
   gaeste_bedienen: true, sprechen: "einer", laut: 70, antwort: "", antwort_oeffnen_s: 8, aktionen: [], schalter: [], anzeigen: [] });
 
 class DoorCallPanel extends HTMLElement {
-  set hass(h) { const erst = !this._hass; this._hass = h; if (erst) this._laden(); }
+  set hass(h) { const erst = !this._hass; this._hass = h; SPRACHE = h.language || h.locale?.language || "en"; if (erst) this._laden(); }
   set narrow(n) { this._narrow = n; }
 
   async _laden() {
-    this.innerHTML = `<div style="padding:24px">Lade DoorCall …</div>`;
+    this.innerHTML = `<div style="padding:24px">Lade DoorCall …</div>`; uebersetzen(this);
     try {
       const [d, info] = await Promise.all([this._hass.callWS({ type: "doorcall/get" }), this._hass.callWS({ type: "doorcall/info" })]);
       this.d = d; this.info = info; this.msg = d.uebernommen ? "Einstellungen wurden aus ESPHomeRemote übernommen." : "";
-    } catch (e) { this.innerHTML = `<div style="padding:24px">DoorCall nicht erreichbar: ${esc(e.message || e)}</div>`; return; }
+    } catch (e) { this.innerHTML = `<div style="padding:24px">DoorCall nicht erreichbar: ${esc(e.message || e)}</div>`; uebersetzen(this); return; }
     if (!this._an) {
       this._an = true;
       this.addEventListener("change", (e) => this._aenderung(e));
@@ -56,7 +219,7 @@ class DoorCallPanel extends HTMLElement {
 
   _gname(g) { return (this.info.namen || {})[g] || g.replace(/^mobile_app_/, "").split("_").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" "); }
   _ents(doms, wert) {
-    const e = Object.keys(this._hass.states).filter((x) => !doms || doms.includes(x.split(".")[0])).sort((a, b) => this._name(a).localeCompare(this._name(b), "de"));
+    const e = Object.keys(this._hass.states).filter((x) => !doms || doms.includes(x.split(".")[0])).sort((a, b) => this._name(a).localeCompare(this._name(b), this._hass.language || "en"));
     if (wert && !e.includes(wert)) e.unshift(wert);
     return e;
   }
@@ -92,7 +255,7 @@ class DoorCallPanel extends HTMLElement {
     </style>
     <div class="dc">
       <div class="kopf"><ha-icon icon="mdi:doorbell-video"></ha-icon><h1>DoorCall Intercom</h1><span style="flex:1"></span>
-        <a href="https://github.com/Aggro600/DoorCall-Intercom/blob/main/docs/ANLEITUNG.md" target="_blank" rel="noopener" style="color:var(--primary-color);text-decoration:none;display:inline-flex;align-items:center;gap:6px"><ha-icon icon="mdi:book-open-variant"></ha-icon>Anleitung</a></div>
+        <a href="https://github.com/Aggro600/DoorCall-Intercom/blob/main/docs/${EN() ? "GUIDE" : "ANLEITUNG"}.md" target="_blank" rel="noopener" style="color:var(--primary-color);text-decoration:none;display:inline-flex;align-items:center;gap:6px"><ha-icon icon="mdi:book-open-variant"></ha-icon>Anleitung</a></div>
       <div class="note" style="margin-bottom:12px">Klingeln an der Tür kommt als echter Anruf auf Handys und Tablets (App „Türklingel“ und Home-Assistant-App nötig).
         Nach dem Annehmen: Live-Bild, Gegensprechen über go2rtc, Tür öffnen, Schalter und Ansagen. Mehrere Geräte bilden eine Gesprächsrunde.</div>
       ${this.msg ? `<div class="msg ${this.msgErr ? "err" : ""}">${esc(this.msg)}</div>` : ""}
@@ -106,7 +269,7 @@ class DoorCallPanel extends HTMLElement {
           : fg.modus === "aus"
           ? "<b>Aus:</b> Es wird kein Gerät mehr eingerichtet und keins nimmt neu teil – nur die angehakten Geräte bleiben nutzbar."
           : "<b>Nur ausgewählte:</b> Nur angehakte Geräte bekommen den stillen Gruß und dürfen DoorCall nutzen. Andere werden abgewiesen, auch wenn sie die App haben, und tauchen nirgends auf (auch nicht beim Hausruf)."}
-          ✓ = App verbunden.</div>
+          <span>✓ = App verbunden.</span></div>
         <div class="zeile">${geraete.map((g) => `<label><input type="checkbox" data-fg="geraet" data-g="${esc(g)}" ${fg.modus === "alle" || (fg.geraete || []).includes(g) ? "checked" : ""} ${fg.modus === "alle" ? "disabled" : ""}>${esc(this._gname(g))}${(this.info.verbunden || []).includes(g) ? " ✓" : ""}</label>`).join("")}</div>
         <div class="zeile"><button class="ghost" data-a="suchen" ${fg.modus === "aus" ? "disabled" : ""}><ha-icon icon="mdi:magnify"></ha-icon>Jetzt Geräte suchen</button></div>
         <hr><div class="note">Einstellungen je Gerät</div>
@@ -137,6 +300,7 @@ class DoorCallPanel extends HTMLElement {
         ${grs.length < 12 ? `<button class="ghost" data-a="gr_add"><ha-icon icon="mdi:plus"></ha-icon>Gruppe</button>` : ""}
       </div>
     </div>`;
+    uebersetzen(this);
   }
 
   _klingel(k, ki, geraete, grs) {
@@ -185,7 +349,7 @@ class DoorCallPanel extends HTMLElement {
       <div class="note erkl">${gem
         ? "<b>Gemischt:</b> Jedes Gerät schickt sein Mikrofon an Home Assistant, HA mischt alle Stimmen und go2rtc spielt das Ergebnis an der Tür ab. Mehrere können gleichzeitig reden, die Stimme kommt aber etwa 0,3–0,8 s später draußen an (Puffer und Umwandlung). Bild und Ton von draußen sind nicht verzögert."
         : "<b>Schnell:</b> Das Mikrofon geht direkt per WebRTC an die Tür – kaum Verzögerung. Macht jemand anderes sein Mikrofon an, wird das vorige automatisch stumm (zwei Mikrofone direkt würden sich draußen zerhacken)."}
-        Die Leitung kann im Gespräch umstellen und einzelne Mikrofone sperren.</div>
+        <span>Die Leitung kann im Gespräch umstellen und einzelne Mikrofone sperren.</span></div>
       <hr><div class="note">Tür und Bedienung im Anruf</div>
       <div class="zeile">
         <label title="Wird im Anruf mit „Tür öffnen“ (zweimal tippen) geschaltet">Tür öffnen mit ${this._sel(`data-a2="oeffnen" data-ki="${ki}"`, a.oeffnen, TUEREN, "— nicht —")}</label>
@@ -310,7 +474,7 @@ class DoorCallPanel extends HTMLElement {
     if (f === "geraet" || f === "gruppe") { const key = f === "geraet" ? "geraete" : "gruppen";
       a[key] = (a[key] || []).filter((x) => x !== t.dataset.g); if (t.checked) a[key].push(t.dataset.g); }
     else if (f === "oeffnen_frei") {
-      if (t.checked && !confirm("„Tür öffnen“ im Anruf freigeben? Wer den Anruf angenommen hat – oder bei wem es gerade klingelt –, kann dann die Tür öffnen (zweimal tippen).")) { t.checked = false; return; }
+      if (t.checked && !confirm(tr("„Tür öffnen“ im Anruf freigeben? Wer den Anruf angenommen hat – oder bei wem es gerade klingelt –, kann dann die Tür öffnen (zweimal tippen)."))) { t.checked = false; return; }
       a.oeffnen_frei = t.checked;
     } else if (f === "mitschauen" || f === "gaeste_bedienen" || f === "gaeste_leiten") a[f] = t.checked;
     else if (f === "dauer") a.dauer = Math.max(10, Math.min(120, Number(t.value) || 30));
@@ -324,8 +488,8 @@ class DoorCallPanel extends HTMLElement {
   async _klick(e) {
     const b = e.target.closest("button[data-a]"); if (!b) return;
     const a = b.dataset.a, ki = Number(b.dataset.ki), k = this.d.klingeln[ki];
-    if (a === "add") { this.d.klingeln.push({ id: "", name: "Tür " + (this.d.klingeln.length + 1), ausloeser: "", kamera: "", anruf: LEER() }); return this._speichern(); }
-    if (a === "del") { if (!confirm(`Klingel „${k.name}“ löschen?`)) return; this.d.klingeln.splice(ki, 1); return this._speichern(); }
+    if (a === "add") { this.d.klingeln.push({ id: "", name: (EN() ? "Door " : "Tür ") + (this.d.klingeln.length + 1), ausloeser: "", kamera: "", anruf: LEER() }); return this._speichern(); }
+    if (a === "del") { if (!confirm(EN() ? `Delete doorbell "${k.name}"?` : `Klingel „${k.name}“ löschen?`)) return; this.d.klingeln.splice(ki, 1); return this._speichern(); }
     if (a === "r_hoch" || a === "r_runter") {
       const an = (k.anruf ||= LEER()), l = this._reihe(an), i = Number(b.dataset.ri), j = a === "r_hoch" ? i - 1 : i + 1;
       [l[i], l[j]] = [l[j], l[i]]; an.antworten_reihe = l; return this._speichern();
@@ -342,7 +506,7 @@ class DoorCallPanel extends HTMLElement {
     if (a === "gr_add") { (this.info.gruppen ||= []).push({ name: "", geraete: [] }); return this._zeigen(); }
     if (a === "gr_del") {
       const gr = this.info.gruppen[Number(b.dataset.gi)]; if (!gr) return;
-      if (gr.name && !confirm(`Gruppe „${gr.name}“ löschen?`)) return;
+      if (gr.name && !confirm(EN() ? `Delete group "${gr.name}"?` : `Gruppe „${gr.name}“ löschen?`)) return;
       this.info.gruppen.splice(Number(b.dataset.gi), 1);
       for (const x of this.d.klingeln) if (x.anruf?.gruppen) x.anruf.gruppen = x.anruf.gruppen.filter((n) => n !== gr.name);
       await this._gruppenSpeichern(); return this._speichern();

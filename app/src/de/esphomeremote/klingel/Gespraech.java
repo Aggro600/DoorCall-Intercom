@@ -80,7 +80,7 @@ public class Gespraech extends Activity {
         return kid.isEmpty() || t == null || t.optJSONObject(kid) == null ? "" : t.optJSONObject(kid).optString("name");
     }
 
-    private String tuerText() { return tuerName().isEmpty() ? "🔓  Tür sofort öffnen" : "🔓  " + tuerName() + " öffnen"; }
+    private String tuerText() { return tuerName().isEmpty() ? T.s("🔓  Tür sofort öffnen", "🔓  Open door now") : "🔓  " + tuerName() + T.s(" öffnen", " – open"); }
     private TextView tuerOben;   // "Tür sofort öffnen" oben über dem Kamerabild (Nutzer 2026-11-21), zweimal tippen
     private boolean mitMikro, stumm = true, laut = true, tonAus, oeffnenScharf;   // tonAus: dritter Zustand des Ton-Knopfs (2026-11-22)   // Mikrofon startet stumm (Nutzer 2026-11-20)
     private View knopfMikro, knopfLaut, knopfTuer;
@@ -215,7 +215,7 @@ public class Gespraech extends Activity {
             @Override public void onPermissionRequest(PermissionRequest r) {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
                     r.grant(r.getResources());
-                else { r.deny(); statusSetzen("Kein Mikrofon-Recht - in der App Türklingel erlauben"); }
+                else { r.deny(); statusSetzen(T.s("Kein Mikrofon-Recht - in der App Türklingel erlauben", "No microphone permission – allow it in the app Türklingel")); }
             }
             @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
                 Log.i(Anruf.TAG, "web: " + m.message()); return true;
@@ -242,7 +242,7 @@ public class Gespraech extends Activity {
         hausUnter.setPadding(0, dp(12), 0, dp(20));
         hausMitte.addView(hausUnter, new LinearLayout.LayoutParams(-2, -2));
         hausNochmal = text(18, Color.WHITE);
-        hausNochmal.setText("📞  Nochmal rufen");
+        hausNochmal.setText(T.s("📞  Nochmal rufen", "📞  Call again"));
         hausNochmal.setPadding(dp(28), dp(16), dp(28), dp(16));
         hausNochmal.setBackground(kachel(BLAU, BLAU_HELL));
         hausNochmal.setVisibility(View.GONE);
@@ -293,8 +293,8 @@ public class Gespraech extends Activity {
         tuerOben.setTypeface(schrift(this));
         tuerOben.setPadding(dp(14), dp(11), dp(14), dp(11));
         tuerOben.setBackground(kachel(BLAU, BLAU_HELL));
-        tuerOben.setText("🔓  Tür sofort öffnen");
-        tuerOben.setContentDescription("Tür sofort öffnen");
+        tuerOben.setText(T.s("🔓  Tür sofort öffnen", "🔓  Open door now"));
+        tuerOben.setContentDescription(T.s("Tür sofort öffnen", "Open door now"));
         tuerOben.setOnClickListener(v -> tuerKnopf());
         tuerOben.setVisibility(View.GONE);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
@@ -329,13 +329,13 @@ public class Gespraech extends Activity {
             slp.topMargin = i == 0 ? 0 : dp(4);
             ziehen.addView(strich, slp);
         }
-        ziehen.setContentDescription("Ziehen: größer, kleiner oder zuklappen");
+        ziehen.setContentDescription(T.s("Ziehen: größer, kleiner oder zuklappen", "Drag: bigger, smaller or collapse"));
         ziehen.setOnTouchListener(this::ziehenGeste);
         blatt.addView(ziehen, new LinearLayout.LayoutParams(-1, dp(30)));
         tuerKlappe = text(16, Color.WHITE);   // Tür öffnen auch in der Klappe (bequem unten), gleiche Sicherheitsabfrage
         tuerKlappe.setPadding(dp(14), dp(12), dp(14), dp(12));
         tuerKlappe.setBackground(kachel(BLAU, BLAU_HELL));
-        tuerKlappe.setText("🔓  Tür sofort öffnen");
+        tuerKlappe.setText(T.s("🔓  Tür sofort öffnen", "🔓  Open door now"));
         tuerKlappe.setOnClickListener(v -> tuerKnopf());
         tuerKlappe.setVisibility(View.GONE);
         LinearLayout.LayoutParams tkl = new LinearLayout.LayoutParams(-1, -2);
@@ -512,7 +512,7 @@ public class Gespraech extends Activity {
         zAnim.start();
     }
 
-    private void klappen(boolean auf) { griff.setText("⌃  Schalter & Ansagen"); blattAnimieren(auf ? blattVoll() : 0); }
+    private void klappen(boolean auf) { griff.setText(T.s("⌃  Schalter & Ansagen", "⌃  Switches & replies")); blattAnimieren(auf ? blattVoll() : 0); }
 
     /** Griff-Linien und Griff am Dock: das Blatt folgt dem Finger; loslassen rastet ein (zu / so lassen / ganz auf). */
     private boolean ziehenGeste(View v, android.view.MotionEvent e) {
@@ -571,7 +571,7 @@ public class Gespraech extends Activity {
         boolean etwas = leitungZeile.getChildCount() > 0 || schalterZeile.getChildCount() > 0 || antwortZeile.getChildCount() > 0 || extras.getChildCount() > 0;
         griff.setVisibility(etwas && Anruf.zustand != Anruf.AUS && klappRahmen.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
         if (!etwas) blattSetzen(0);
-        else griff.setText(Anruf.haus() ? "⌃  Gespräch" : "⌃  Schalter & Ansagen");
+        else griff.setText(Anruf.haus() ? T.s("⌃  Gespräch", "⌃  Call") : T.s("⌃  Schalter & Ansagen", "⌃  Switches & replies"));
     }
 
     private TextView text(int sp, int farbe) {
@@ -630,28 +630,28 @@ public class Gespraech extends Activity {
             leiste.removeAllViews();
             knopfMikro = knopfLaut = knopfTuer = null;
             if (z == Anruf.KLINGELT) {
-                leiste.addView(knopf(R.drawable.ic_auflegen, "Ablehnen", ROT, 72, v -> Anruf.ablehnen(this)));
+                leiste.addView(knopf(R.drawable.ic_auflegen, T.s("Ablehnen", "Decline"), ROT, 72, v -> Anruf.ablehnen(this)));
                 tuerOben.setVisibility(Anruf.cfg.optBoolean("oeffnen", false) ? View.VISIBLE : View.GONE);   // auch ohne Annehmen
                 tuerKlappe.setVisibility(tuerOben.getVisibility());
-                leiste.addView(knopf(R.drawable.ic_annehmen, "Annehmen", GRUEN_AN, 72, v -> annehmen()));
+                leiste.addView(knopf(R.drawable.ic_annehmen, T.s("Annehmen", "Answer"), GRUEN_AN, 72, v -> annehmen()));
                 extrasBauen();
                 statusZeigen(Anruf.cfg);
                 h.removeCallbacks(statusHolen);
                 h.postDelayed(statusHolen, 4000);
-                status.setText(Anruf.haus() ? Anruf.cfg.optString("hinweis", "Hausruf") : "klingelt …");
+                status.setText(Anruf.haus() ? Anruf.cfg.optString("hinweis", T.s("Hausruf", "Intercom")) : T.s("klingelt …", "ringing …"));
                 stumm = true;
                 if (Anruf.haus()) {   // Hausruf: kein Bild, groß wer ruft
                     web.setVisibility(View.INVISIBLE);
-                    hausZeigen("📞  " + Anruf.cfg.optString("von_name", "Hausruf"), "ruft dich", SCHRIFT, false);
+                    hausZeigen("📞  " + Anruf.cfg.optString("von_name", T.s("Hausruf", "Intercom")), T.s("ruft dich", "is calling you"), SCHRIFT, false);
                 } else { hausMitte.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); videoStarten(false); }
             } else if (z == Anruf.AKTIV) {
-                knopfMikro = knopf(R.drawable.ic_mic, "Mikrofon", KACHEL, 60, v -> stummSchalten());
+                knopfMikro = knopf(R.drawable.ic_mic, T.s("Mikrofon", "Microphone"), KACHEL, 60, v -> stummSchalten());
                 leiste.addView(knopfMikro);
-                knopfLaut = knopf(R.drawable.ic_laut, "Lautsprecher", BLAU, 60, v -> lautSchalten());
+                knopfLaut = knopf(R.drawable.ic_laut, T.s("Lautsprecher", "Speaker"), BLAU, 60, v -> lautSchalten());
                 leiste.addView(knopfLaut);   // Tablets ohne Hörer: bleibt fest auf Lautsprecher (2026-11-22)
                 tuerOben.setVisibility(Anruf.cfg.optBoolean("oeffnen", false) ? View.VISIBLE : View.GONE);
                 tuerKlappe.setVisibility(tuerOben.getVisibility());
-                leiste.addView(knopf(R.drawable.ic_auflegen, "Auflegen", ROT, 60, v -> auflegenFragen()));
+                leiste.addView(knopf(R.drawable.ic_auflegen, T.s("Auflegen", "Hang up"), ROT, 60, v -> auflegenFragen()));
                 extrasBauen();
                 statusZeigen(Anruf.cfg);
                 h.removeCallbacks(statusHolen);
@@ -659,7 +659,7 @@ public class Gespraech extends Activity {
                 modus = Anruf.cfg.optString("modus", "einer");   // Sprechen-Modus der Klingel (HA), später aus der Runde
                 if (Anruf.haus()) {
                     web.setVisibility(View.INVISIBLE); stumm = HausAudio.stumm; mitMikro = true; alleinSeit = 0;
-                    hausZeigen("🔊  Hausruf", "verbinde …", SCHRIFT, false);
+                    hausZeigen(T.s("🔊  Hausruf", "🔊  Intercom"), T.s("verbinde …", "connecting …"), SCHRIFT, false);
                 } else { hausMitte.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); }
                 aktivSeit = System.currentTimeMillis();
                 mikBereit = Anruf.cfg.optString("api").isEmpty();   // nur DoorCall meldet den Rückkanal; älteres HA: gleich bereit
@@ -684,14 +684,14 @@ public class Gespraech extends Activity {
                 wachHalten(false);
                 h.removeCallbacks(statusHolen);
                 if (!Anruf.endeGrund.isEmpty()) {   // absichtlich beendet: Grund groß zeigen, länger stehen lassen
-                    if (Anruf.haus() && hausMitte != null) hausZeigen("Gespräch beendet", Anruf.endeGrund, GELB, false);
+                    if (Anruf.haus() && hausMitte != null) hausZeigen(T.s("Gespräch beendet", "Call ended"), Anruf.endeGrund, GELB, false);
                     status.setText(Anruf.endeGrund);
                     status.setTextColor(GELB);
                     Anruf.endeGrund = "";
                     h.postDelayed(this::finishAndRemoveTask, 4000);
                 } else {
                     status.setText("beendet");
-                    if (Anruf.haus() && hausMitte != null) hausZeigen("Gespräch beendet", "", SCHRIFT, false);
+                    if (Anruf.haus() && hausMitte != null) hausZeigen(T.s("Gespräch beendet", "Call ended"), "", SCHRIFT, false);
                     h.postDelayed(this::finishAndRemoveTask, 900);
                 }
             }
@@ -699,11 +699,11 @@ public class Gespraech extends Activity {
         if (z == Anruf.AKTIV) {
             if (!mikBereit && System.currentTimeMillis() - aktivSeit > 20000) mikBereit = true;   // ohne Antwort von HA nicht ewig
             if (!mikBereit)   // Rückkanal zur Tür noch im Aufbau: gelb, damit man weiß, dass draußen noch keiner hört
-                knopfSetzen(knopfMikro, stumm ? R.drawable.ic_mic_aus : R.drawable.ic_mic, "Startet …", GELB);
-            else knopfSetzen(knopfMikro, stumm ? R.drawable.ic_mic_aus : R.drawable.ic_mic, stumm ? "Stumm" : "Mikrofon",
+                knopfSetzen(knopfMikro, stumm ? R.drawable.ic_mic_aus : R.drawable.ic_mic, T.s("Startet …", "Starting …"), GELB);
+            else knopfSetzen(knopfMikro, stumm ? R.drawable.ic_mic_aus : R.drawable.ic_mic, stumm ? T.s("Stumm", "Muted") : T.s("Mikrofon", "Microphone"),
                     stumm ? ROT : KACHEL);   // stumm: rot, damit das weiße Symbol sichtbar bleibt
-            if (tonAus) knopfSetzen(knopfLaut, R.drawable.ic_laut_aus, "Ton aus", ROT);
-            else knopfSetzen(knopfLaut, laut ? R.drawable.ic_laut : R.drawable.ic_ohr, laut ? "Lautsprecher" : "Hörer", BLAU);
+            if (tonAus) knopfSetzen(knopfLaut, R.drawable.ic_laut_aus, T.s("Ton aus", "Sound off"), ROT);
+            else knopfSetzen(knopfLaut, laut ? R.drawable.ic_laut : R.drawable.ic_ohr, laut ? T.s("Lautsprecher", "Speaker") : T.s("Hörer", "Earpiece"), BLAU);
         }
     }
 
@@ -732,7 +732,7 @@ public class Gespraech extends Activity {
         if (Anruf.haus()) HausAudio.stumm = stumm;
         js("stumm(" + stumm + ")");
         zustandZeigen();
-        if (!stumm && !mikBereit && !Anruf.haus()) hinweis("Verbindung zur Tür baut sich noch auf – gleich hört man dich");
+        if (!stumm && !mikBereit && !Anruf.haus()) hinweis(T.s("Verbindung zur Tür baut sich noch auf – gleich hört man dich", "Connection to the door is still being set up – you'll be heard in a moment"));
         // Gesprächsrunde: immer nur einer spricht - HA macht mich zum Sprecher, die anderen schalten sich stumm
         if (!stumm) sprechenSeit = System.currentTimeMillis();
         if ("gemischt".equals(modus)) { if (stumm) mikHochStoppen(); else mikHochStarten(); }
@@ -752,18 +752,18 @@ public class Gespraech extends Activity {
         org.json.JSONArray t = r.optJSONArray("teilnehmer");
         if (!r.optBoolean("ich_leite") || t == null || t.length() < 2) { Anruf.auflegen(this); return; }
         java.util.List<String> namen = new java.util.ArrayList<>(), ids = new java.util.ArrayList<>();
-        namen.add("Für alle beenden");
+        namen.add(T.s("Für alle beenden", "End for everyone"));
         ids.add("");
         for (int i = 0; i < t.length(); i++) {
             JSONObject x = t.optJSONObject(i);
             if (x == null || x.optBoolean("ich")) continue;
-            namen.add("Nur ich gehe – " + x.optString("name") + " übernimmt");
+            namen.add(T.s("Nur ich gehe – ", "Only I leave – ") + x.optString("name") + T.s(" übernimmt", " takes over"));
             ids.add(x.optString("g"));
         }
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Gespräch verlassen")
+                .setTitle(T.s("Gespräch verlassen", "Leave the call"))
                 .setItems(namen.toArray(new String[0]), (d, w) -> Anruf.auflegen(this, w == 0, ids.get(w)))
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(T.s("Abbrechen", "Cancel"), null)
                 .show();
     }
 
@@ -788,7 +788,7 @@ public class Gespraech extends Activity {
         boolean bereit = r.optBoolean("mik_bereit", true) || System.currentTimeMillis() - aktivSeit > 20000;   // Tür ohne Rückkanal: nicht ewig "Startet"
         if (bereit != mikBereit) {
             mikBereit = bereit;
-            if (bereit && !stumm && !Anruf.haus()) hinweis("Jetzt hört man dich an der Tür");
+            if (bereit && !stumm && !Anruf.haus()) hinweis(T.s("Jetzt hört man dich an der Tür", "You can be heard at the door now"));
             zustandZeigen();
         }
         String neuModus = r.optString("modus", "einer");
@@ -796,24 +796,24 @@ public class Gespraech extends Activity {
             modus = neuModus;
             mikHochStoppen();
             if (!stumm) { stumm = true; zustandZeigen(); }
-            hinweis("gemischt".equals(modus) ? "Sprechen: alle gleichzeitig (gemischt)" : "Sprechen: immer nur einer");
+            hinweis("gemischt".equals(modus) ? T.s("Sprechen: alle gleichzeitig (gemischt)", "Speaking: everyone at once (mixed)") : T.s("Sprechen: immer nur einer", "Speaking: one at a time"));
             videoStarten(true);
         }
         if (r.optBoolean("gesperrt") && !stumm) {
             stumm = true; js("stumm(true)"); mikHochStoppen(); zustandZeigen();
-            hinweis("Die Leitung hat dein Mikrofon gesperrt");
+            hinweis(T.s("Die Leitung hat dein Mikrofon gesperrt", "The lead has locked your microphone"));
         }
         String sprecher = r.optString("sprecher");
         if ("einer".equals(modus) && !stumm && !r.optBoolean("ich_spreche") && !sprecher.isEmpty() && System.currentTimeMillis() - sprechenSeit > 3000) {
             stumm = true;   // jemand anderes hat übernommen
             js("stumm(true)");
             zustandZeigen();
-            hinweis(sprecher + " spricht – du bist stumm");
+            hinweis(sprecher + T.s(" spricht – du bist stumm", " is talking – you are muted"));
         }
         if (Anruf.haus()) hausRunde(r, t, n);
         StringBuilder sb = new StringBuilder();
         if (n > 1) {
-            sb.append("Mit dabei: ");
+            sb.append(T.s("Mit dabei: ", "In the call: "));
             boolean erst = true;
             for (int i = 0; i < n; i++) {
                 JSONObject x = t.optJSONObject(i);
@@ -823,13 +823,13 @@ public class Gespraech extends Activity {
                 erst = false;
             }
         }
-        if (!r.optBoolean("ich_leite") && !r.optString("leiter").isEmpty()) sb.append(sb.length() > 0 ? "  ·  " : "").append("Leitung: ").append(r.optString("leiter"));
+        if (!r.optBoolean("ich_leite") && !r.optString("leiter").isEmpty()) sb.append(sb.length() > 0 ? "  ·  " : "").append(T.s("Leitung: ", "Lead: ")).append(r.optString("leiter"));
         org.json.JSONArray sl = r.optJSONArray("sprecher_liste");
         if ("gemischt".equals(modus) && sl != null && sl.length() > 0 && n > 1) {
             sb.append("  ·  🎙 ");
             for (int i = 0; i < sl.length(); i++) sb.append(i > 0 ? ", " : "").append(sl.optString(i));
         } else if (!sprecher.isEmpty() && n > 1) sb.append("  ·  🎙 ").append(r.optBoolean("ich_spreche") ? "du" : sprecher);
-        if (r.optBoolean("gesperrt")) sb.append(sb.length() > 0 ? "  ·  " : "").append("Mikro gesperrt");
+        if (r.optBoolean("gesperrt")) sb.append(sb.length() > 0 ? "  ·  " : "").append(T.s("Mikro gesperrt", "Mic locked"));
         rundeZeile.setText(sb);
         rundeZeile.setVisibility(sb.length() > 0 ? View.VISIBLE : View.GONE);
 
@@ -839,14 +839,14 @@ public class Gespraech extends Activity {
         leitungZeile.removeAllViews();
         boolean darf = r.optBoolean("darf_leiten", r.optBoolean("ich_leite"));
         if (!darf) { griffPruefen(); return; }
-        leitungZeile.addView(ueberschrift(r.optBoolean("ich_leite") ? "Gespräch – du leitest" : "Gespräch – du darfst mitleiten"));
+        leitungZeile.addView(ueberschrift(r.optBoolean("ich_leite") ? T.s("Gespräch – du leitest", "Call – you lead") : T.s("Gespräch – du darfst mitleiten", "Call – you may co-lead")));
         LinearLayout reihe = new LinearLayout(this);
         boolean frei = r.optBoolean("frei");
         TextView m = text(15, frei ? Color.WHITE : SCHRIFT);
         m.setGravity(Gravity.CENTER_VERTICAL);
         m.setMaxLines(2);
-        m.setText((frei ? "●  " : "○  ") + (Anruf.haus() ? (frei ? "Dazukommen erlaubt" : "Dazukommen gesperrt")
-                : (frei ? "Mitschauen erlaubt" : "Mitschauen gesperrt")));
+        m.setText((frei ? "●  " : "○  ") + (Anruf.haus() ? (frei ? T.s("Dazukommen erlaubt", "Joining allowed") : T.s("Dazukommen gesperrt", "Joining locked"))
+                : (frei ? T.s("Mitschauen erlaubt", "Watching allowed") : T.s("Mitschauen gesperrt", "Watching locked"))));
         m.setPadding(dp(12), dp(12), dp(8), dp(12));
         m.setMinHeight(dp(52));
         GradientDrawable mg = kachel(frei ? BLAU : KACHEL, frei ? BLAU_HELL : RAND);
@@ -856,7 +856,7 @@ public class Gespraech extends Activity {
             JSONObject z = new JSONObject();
             try { z.put("an", !frei); } catch (Exception ignored) {}
             Anruf.abfragen("freigabe", -1, z, rr -> {
-                if (rr == null) { hinweis("Keine Verbindung"); return; }
+                if (rr == null) { hinweis(T.s("Keine Verbindung", "No connection")); return; }
                 hinweis(rr.optString("text"));
                 statusZeigen(rr);
             });
@@ -866,7 +866,7 @@ public class Gespraech extends Activity {
         TextView d = text(15, SCHRIFT);
         d.setGravity(Gravity.CENTER_VERTICAL);
         d.setMaxLines(2);
-        d.setText("＋  Dazuholen …");
+        d.setText(T.s("＋  Dazuholen …", "＋  Bring in …"));
         d.setPadding(dp(12), dp(12), dp(8), dp(12));
         d.setMinHeight(dp(52));
         d.setBackground(kachel(KACHEL, RAND));
@@ -884,7 +884,7 @@ public class Gespraech extends Activity {
         TextView sm = text(15, SCHRIFT);
         sm.setGravity(Gravity.CENTER_VERTICAL);
         sm.setMaxLines(2);
-        sm.setText(gem ? "🎙  Alle gleichzeitig (gemischt)" : "🎙  Immer nur einer (schnell)");
+        sm.setText(gem ? T.s("🎙  Alle gleichzeitig (gemischt)", "🎙  Everyone at once (mixed)") : T.s("🎙  Immer nur einer (schnell)", "🎙  One at a time (fast)"));
         sm.setPadding(dp(12), dp(12), dp(8), dp(12));
         sm.setMinHeight(dp(52));
         sm.setBackground(kachel(KACHEL, RAND));
@@ -895,7 +895,7 @@ public class Gespraech extends Activity {
         ms.setMaxLines(2);
         int gesp = 0;
         for (int i = 0; t != null && i < t.length(); i++) if (t.optJSONObject(i).optBoolean("gesperrt")) gesp++;
-        ms.setText(gesp > 0 ? "🔇  Mikros gesperrt: " + gesp : "🔇  Mikros sperren …");
+        ms.setText(gesp > 0 ? T.s("🔇  Mikros gesperrt: ", "🔇  Mics locked: ") + gesp : T.s("🔇  Mikros sperren …", "🔇  Lock mics …"));
         ms.setPadding(dp(12), dp(12), dp(8), dp(12));
         ms.setMinHeight(dp(52));
         ms.setBackground(kachel(gesp > 0 ? 0xFF7F1D1D : KACHEL, gesp > 0 ? ROT : RAND));
@@ -909,7 +909,7 @@ public class Gespraech extends Activity {
             boolean gl = r.optBoolean("gaeste_leiten");
             TextView gt = text(15, gl ? Color.WHITE : SCHRIFT);
             gt.setGravity(Gravity.CENTER_VERTICAL);
-            gt.setText((gl ? "●  " : "○  ") + "Gäste dürfen mitleiten");
+            gt.setText((gl ? "●  " : "○  ") + T.s("Gäste dürfen mitleiten", "Guests may co-lead"));
             gt.setPadding(dp(12), dp(12), dp(8), dp(12));
             gt.setMinHeight(dp(52));
             GradientDrawable gg = kachel(gl ? BLAU : KACHEL, gl ? BLAU_HELL : RAND);
@@ -945,10 +945,10 @@ public class Gespraech extends Activity {
         org.json.JSONArray kl = r.optJSONArray("klingelt"), weg = r.optJSONArray("weg");
         if (mit.length() > 0) {
             alleinSeit = 0;
-            hausZeigen("🔊  Hausruf", "Mit dabei: " + mit, SCHRIFT, false);
+            hausZeigen(T.s("🔊  Hausruf", "🔊  Intercom"), T.s("Mit dabei: ", "In the call: ") + mit, SCHRIFT, false);
         } else if (kl != null && kl.length() > 0) {
             alleinSeit = 0;
-            hausZeigen("📞  Klingelt …", "bei " + liste(kl), SCHRIFT, false);
+            hausZeigen(T.s("📞  Klingelt …", "📞  Ringing …"), T.s("bei ", "at ") + liste(kl), SCHRIFT, false);
         } else {
             if (alleinSeit == 0) {
                 alleinSeit = System.currentTimeMillis();
@@ -957,9 +957,9 @@ public class Gespraech extends Activity {
             }
             long rest = 30 - (System.currentTimeMillis() - alleinSeit) / 1000;
             if (rest <= 0) { Anruf.auflegen(this); return; }
-            String grund = weg != null && weg.length() > 0 ? liste(weg) + (weg.length() > 1 ? " haben" : " hat") + " aufgelegt"
-                    : "Niemand hat angenommen";
-            hausZeigen("Du bist allein im Gespräch", grund + "\nLegt in " + rest + " s automatisch auf",
+            String grund = weg != null && weg.length() > 0 ? liste(weg) + (weg.length() > 1 ? T.s(" haben", " have") : T.s(" hat", " has")) + T.s(" aufgelegt", " hung up")
+                    : T.s("Niemand hat angenommen", "Nobody answered");
+            hausZeigen(T.s("Du bist allein im Gespräch", "You are alone in the call"), grund + T.s("\nLegt in ", "\nHangs up automatically in ") + rest + T.s(" s automatisch auf", " s"),
                     GELB, nochmalIds != null && nochmalIds.length() > 0);
         }
     }
@@ -975,22 +975,22 @@ public class Gespraech extends Activity {
         JSONObject z = new JSONObject();
         try { z.put("ziele", nochmalIds); } catch (Exception ignored) {}
         alleinSeit = 0;
-        hausZeigen("📞  Klingelt …", "rufe nochmal an", SCHRIFT, false);
-        Anruf.abfragen("einladen", -1, z, rr -> hinweis(rr == null ? "Keine Verbindung" : rr.optString("text")));
+        hausZeigen(T.s("📞  Klingelt …", "📞  Ringing …"), T.s("rufe nochmal an", "calling again"), SCHRIFT, false);
+        Anruf.abfragen("einladen", -1, z, rr -> hinweis(rr == null ? T.s("Keine Verbindung", "No connection") : rr.optString("text")));
     }
 
     /** Leitung wählt, wie mehrere sprechen - immer mit Erklärung (Nutzer 2026-11-21). */
     private void modusWaehlen() {
-        String[] namen = {"Immer nur einer (schnell)", "Alle gleichzeitig (gemischt)"};
+        String[] namen = {T.s("Immer nur einer (schnell)", "One at a time (fast)"), T.s("Alle gleichzeitig (gemischt)", "Everyone at once (mixed)")};
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Wie sollen mehrere sprechen?")
-                .setMessage("Schnell: Das Mikrofon geht direkt an die Tür, kaum Verzögerung. Es spricht immer nur einer – "
-                        + "wer sein Mikrofon anmacht, schaltet den vorigen stumm.\n\n"
-                        + "Gemischt: Home Assistant mischt alle Mikrofone, mehrere können gleichzeitig reden. Die Stimme kommt "
-                        + "dafür etwa 0,3–0,8 s später draußen an. Beim Umstellen baut sich das Bild kurz neu auf.")
+                .setTitle(T.s("Wie sollen mehrere sprechen?", "How should several people talk?"))
+                .setMessage(T.s("Schnell: Das Mikrofon geht direkt an die Tür, kaum Verzögerung. Es spricht immer nur einer – ", "Fast: the microphone goes straight to the door, almost no delay. Only one talks at a time – ")
+                        + T.s("wer sein Mikrofon anmacht, schaltet den vorigen stumm.\n\n", "turning on your microphone mutes the previous one.\n\n")
+                        + T.s("Gemischt: Home Assistant mischt alle Mikrofone, mehrere können gleichzeitig reden. Die Stimme kommt ", "Mixed: Home Assistant mixes all microphones, several can talk at once. The voice arrives outside ")
+                        + T.s("dafür etwa 0,3–0,8 s später draußen an. Beim Umstellen baut sich das Bild kurz neu auf.", "about 0.3–0.8 s later. When switching, the picture briefly reloads."))
                 .setPositiveButton(namen[1], (d, w) -> modusSetzen("gemischt"))
                 .setNeutralButton(namen[0], (d, w) -> modusSetzen("einer"))
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(T.s("Abbrechen", "Cancel"), null)
                 .show();
     }
 
@@ -998,7 +998,7 @@ public class Gespraech extends Activity {
         JSONObject z = new JSONObject();
         try { z.put("modus", m); } catch (Exception ignored) {}
         Anruf.abfragen("modus", -1, z, rr -> {
-            if (rr == null) { hinweis("Keine Verbindung"); return; }
+            if (rr == null) { hinweis(T.s("Keine Verbindung", "No connection")); return; }
             hinweis(rr.optString("text"));
             statusZeigen(rr);
         });
@@ -1013,13 +1013,13 @@ public class Gespraech extends Activity {
             if (x == null || x.optBoolean("ich")) continue;
             ids.add(x.optString("g")); namen.add(x.optString("name")); an.add(x.optBoolean("gesperrt"));
         }
-        if (ids.isEmpty()) { hinweis("Keine Gäste im Gespräch"); return; }
+        if (ids.isEmpty()) { hinweis(T.s("Keine Gäste im Gespräch", "No guests in the call")); return; }
         boolean[] wahl = new boolean[ids.size()];
         for (int i = 0; i < wahl.length; i++) wahl[i] = an.get(i);
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Mikrofon sperren (nur zuhören)")
+                .setTitle(T.s("Mikrofon sperren (nur zuhören)", "Lock microphone (listen only)"))
                 .setMultiChoiceItems(namen.toArray(new String[0]), wahl, (d, w, x) -> wahl[w] = x)
-                .setPositiveButton("Übernehmen", (d, w) -> {
+                .setPositiveButton(T.s("Übernehmen", "Apply"), (d, w) -> {
                     for (int i = 0; i < wahl.length; i++) {
                         if (wahl[i] == an.get(i)) continue;
                         JSONObject z = new JSONObject();
@@ -1027,28 +1027,28 @@ public class Gespraech extends Activity {
                         Anruf.abfragen("mik_sperren", -1, z, rr -> { if (rr != null) { hinweis(rr.optString("text")); statusZeigen(rr); } });
                     }
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(T.s("Abbrechen", "Cancel"), null)
                 .show();
     }
 
     /** Geräte/Gruppen auswählen, die mit ins Gespräch sollen: sie klingeln mit "<ich> holt dich dazu". */
     private void dazuholen(org.json.JSONArray ein) {
-        if (ein == null || ein.length() == 0) { hinweis("Alle sind schon dabei"); return; }
+        if (ein == null || ein.length() == 0) { hinweis(T.s("Alle sind schon dabei", "Everyone is already in")); return; }
         String[] namen = new String[ein.length()];
         boolean[] wahl = new boolean[ein.length()];
         for (int i = 0; i < namen.length; i++) namen[i] = ein.optJSONObject(i).optString("name");
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Wen dazuholen?")
+                .setTitle(T.s("Wen dazuholen?", "Bring in whom?"))
                 .setMultiChoiceItems(namen, wahl, (dd, w, an) -> wahl[w] = an)
-                .setPositiveButton("Anklingeln", (dd, w) -> {
+                .setPositiveButton(T.s("Anklingeln", "Ring"), (dd, w) -> {
                     org.json.JSONArray ziele = new org.json.JSONArray();
                     for (int i = 0; i < wahl.length; i++) if (wahl[i]) ziele.put(ein.optJSONObject(i).optString("id"));
                     if (ziele.length() == 0) return;
                     JSONObject z = new JSONObject();
                     try { z.put("ziele", ziele); } catch (Exception ignored) {}
-                    Anruf.abfragen("einladen", -1, z, rr -> hinweis(rr == null ? "Keine Verbindung" : rr.optString("text")));
+                    Anruf.abfragen("einladen", -1, z, rr -> hinweis(rr == null ? T.s("Keine Verbindung", "No connection") : rr.optString("text")));
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(T.s("Abbrechen", "Cancel"), null)
                 .show();
     }
 
@@ -1096,17 +1096,17 @@ public class Gespraech extends Activity {
     private void tuerKnopf() {
         if (!oeffnenScharf) {
             oeffnenScharf = true;
-            tuerSetzen(tuerName().isEmpty() ? "Wirklich öffnen? Nochmal tippen" : tuerName() + " wirklich öffnen? Nochmal tippen", 0xFFF59E0B);
+            tuerSetzen(tuerName().isEmpty() ? T.s("Wirklich öffnen? Nochmal tippen", "Really open? Tap again") : tuerName() + T.s(" wirklich öffnen? Nochmal tippen", " – really open? Tap again"), 0xFFF59E0B);
             h.postDelayed(entschaerfen, 4000);
             return;
         }
         oeffnenScharf = false;
         h.removeCallbacks(entschaerfen);
-        tuerSetzen("Öffnet …", 0xFF16A34A);
+        tuerSetzen(T.s("Öffnet …", "Opening …"), 0xFF16A34A);
         Anruf.melden("oeffnen", -1, t -> {
             boolean ok = !t.startsWith("!");
-            tuerSetzen(ok ? "Geöffnet ✓" : "Nicht geöffnet", ok ? 0xFF16A34A : 0xFFB91C1C);
-            hinweis(ok ? (tuerName().isEmpty() ? "Tür" : tuerName()) + " geöffnet" : t.substring(1));
+            tuerSetzen(ok ? T.s("Geöffnet ✓", "Opened ✓") : T.s("Nicht geöffnet", "Not opened"), ok ? 0xFF16A34A : 0xFFB91C1C);
+            hinweis(ok ? (tuerName().isEmpty() ? T.s("Tür", "Door") : tuerName()) + T.s(" geöffnet", " opened") : t.substring(1));
             h.postDelayed(entschaerfen, 4000);
         });
     }
@@ -1135,7 +1135,7 @@ public class Gespraech extends Activity {
         anzeigeZeile.setVisibility(sb.length() > 0 ? View.VISIBLE : View.GONE);
         org.json.JSONArray sch = r.optJSONArray("schalter");
         schalterZeile.removeAllViews();
-        if (sch != null && sch.length() > 0) schalterZeile.addView(ueberschrift("Schalter"));
+        if (sch != null && sch.length() > 0) schalterZeile.addView(ueberschrift(T.s("Schalter", "Switches")));
         LinearLayout reihe = null;
         for (int i = 0; sch != null && i < sch.length() && i < 4; i++) {
             JSONObject x = sch.optJSONObject(i);
@@ -1154,7 +1154,7 @@ public class Gespraech extends Activity {
             t.setOnClickListener(v -> {
                 g.setColor(GELB);
                 Anruf.abfragen("schalten", nr, rr -> {
-                    if (rr == null) { hinweis("Keine Verbindung"); return; }
+                    if (rr == null) { hinweis(T.s("Keine Verbindung", "No connection")); return; }
                     hinweis(rr.optString("text"));
                     statusZeigen(rr);
                 });
@@ -1192,7 +1192,7 @@ public class Gespraech extends Activity {
         org.json.JSONArray l = Anruf.cfg.optJSONArray("antworten");
         if (l == null || l.length() == 0) { antwortZeile.setVisibility(View.GONE); return; }
         antwortZeile.setVisibility(View.VISIBLE);
-        antwortZeile.addView(ueberschrift("Schnellantwort"));
+        antwortZeile.addView(ueberschrift(T.s("Schnellantwort", "Quick reply")));
         String[] texte = new String[l.length()];
         for (int i = 0; i < texte.length; i++) texte[i] = l.optString(i);
         // Eigene Auswahl statt Spinner (2026-11-21): Liste als Dialog, auf dem Tablet breit (80 %), auf dem Handy fast volle Breite
@@ -1225,9 +1225,9 @@ public class Gespraech extends Activity {
         };
         auswahl.setOnClickListener(v -> {
             android.app.AlertDialog d = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Schnellantwort")
+                    .setTitle(T.s("Schnellantwort", "Quick reply"))
                     .setAdapter(ad, (dlg, w) -> { gewaehlt[0] = w; auswahl.setText(texte[w] + "  ▾"); })
-                    .setNegativeButton("Abbrechen", null).create();
+                    .setNegativeButton(T.s("Abbrechen", "Cancel"), null).create();
             d.show();
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
             boolean breit = dm.widthPixels > dm.heightPixels || dm.widthPixels / dm.density >= 600;
@@ -1240,7 +1240,7 @@ public class Gespraech extends Activity {
         antwortZeile.addView(zeile2, new LinearLayout.LayoutParams(-1, -2));
         final android.widget.CheckBox auf = new android.widget.CheckBox(this);
         if (Anruf.cfg.optBoolean("oeffnen", false)) {
-            auf.setText("danach Tür öffnen");
+            auf.setText(T.s("danach Tür öffnen", "open the door afterwards"));
             auf.setTypeface(schrift(this));
             auf.setTextColor(SCHRIFT);
             auf.setTextSize(14);
@@ -1250,7 +1250,7 @@ public class Gespraech extends Activity {
             zeile2.addView(auf, cl);
         }
         TextView los = text(15, Color.WHITE);
-        los.setText("▶ Abspielen");
+        los.setText(T.s("▶ Abspielen", "▶ Play"));
         los.setPadding(dp(20), dp(12), dp(20), dp(12));
         los.setTypeface(schrift(this));
         los.setSingleLine(true);
@@ -1263,7 +1263,7 @@ public class Gespraech extends Activity {
             Anruf.melden("antwort", nr, oe, t -> {
                 boolean ok = !t.startsWith("!");
                 lg.setColor(ok ? GRUEN : ROT);
-                hinweis(ok ? (t.isEmpty() ? "Ansage läuft" : t) : t.substring(1));
+                hinweis(ok ? (t.isEmpty() ? T.s("Ansage läuft", "Announcement playing") : t) : t.substring(1));
                 h.postDelayed(() -> lg.setColor(BLAU), 3000);
             });
         });
@@ -1277,7 +1277,7 @@ public class Gespraech extends Activity {
         extras.removeAllViews();
         org.json.JSONArray l = Anruf.cfg.optJSONArray("aktionen");
         if (l == null || l.length() == 0) { griffPruefen(); return; }
-        extras.addView(ueberschrift("Knöpfe"));
+        extras.addView(ueberschrift(T.s("Knöpfe", "Buttons")));
         LinearLayout reihe = new LinearLayout(this);
         extras.addView(reihe, new LinearLayout.LayoutParams(-1, -2));
         for (int i = 0; i < l.length() && i < 3; i++) {
@@ -1345,9 +1345,9 @@ public class Gespraech extends Activity {
             for (String basis : new String[]{ha, extern}) {
                 if (basis.isEmpty() || mikFaden != ich) continue;
                 // extern: kurze Pakete (Proxys geben endlose Uploads nicht weiter), intern: Strom (2026-11-22)
-                if (Hochladen.senden(basis, basis.equals(extern) && !basis.equals(ha), q, quelle, 1024, 3200, "Mischer-Mikro")) return;
+                if (Hochladen.senden(basis, basis.equals(extern) && !basis.equals(ha), q, quelle, 1024, 3200, T.s("Mischer-Mikro", "Mixer mic"))) return;
             }
-            if (mikFaden == Thread.currentThread()) statusSetzen("! Mikrofon erreicht Home Assistant nicht");
+            if (mikFaden == Thread.currentThread()) statusSetzen(T.s("! Mikrofon erreicht Home Assistant nicht", "! Microphone does not reach Home Assistant"));
         });
         mikFaden = t;
         t.start();
@@ -1373,11 +1373,11 @@ public class Gespraech extends Activity {
     }
 
     private void sparBildHolen() {
-        hinweis("Lade Bild …");
+        hinweis(T.s("Lade Bild …", "Loading picture …"));
         new Thread(() -> {
             android.graphics.Bitmap b = Anruf.bildHolen(Anruf.cfg, 8000);
-            h.post(() -> { if (sparBild != null && b != null) { sparBild.setImageBitmap(b); hinweis("Standbild " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(new java.util.Date())); }
-                else if (b == null) hinweis("Kein Bild"); });
+            h.post(() -> { if (sparBild != null && b != null) { sparBild.setImageBitmap(b); hinweis(T.s("Standbild ", "Still image ") + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(new java.util.Date())); }
+                else if (b == null) hinweis(T.s("Kein Bild", "No picture")); });
         }).start();
     }
 
@@ -1390,7 +1390,7 @@ public class Gespraech extends Activity {
             haupt.addView(sparBild, haupt.indexOfChild(web) + 1, new FrameLayout.LayoutParams(-1, -1));
             sparLeiste = new LinearLayout(this);
             sparLeiste.setGravity(Gravity.CENTER);
-            for (String[] k : new String[][]{{"⟳  Aktualisieren", "a"}, {"▶  Live starten", "l"}}) {
+            for (String[] k : new String[][]{{T.s("⟳  Aktualisieren", "⟳  Refresh"), "a"}, {T.s("▶  Live starten", "▶  Start live"), "l"}}) {
                 TextView t = text(16, Color.WHITE);
                 t.setText(k[0]);
                 t.setPadding(dp(18), dp(12), dp(18), dp(12));
@@ -1421,7 +1421,7 @@ public class Gespraech extends Activity {
         }
         mitMikro = mikro;
         String go2rtc = Anruf.cfg.optString("go2rtc", "");
-        if (go2rtc.isEmpty() || Anruf.cfg.optString("src", "").isEmpty()) { status.setText("Keine Kamera eingestellt"); return; }
+        if (go2rtc.isEmpty() || Anruf.cfg.optString("src", "").isEmpty()) { status.setText(T.s("Keine Kamera eingestellt", "No camera set")); return; }
         if (web.getUrl() == null || !web.getUrl().startsWith("https://klingel.local/")) {
             seiteBereit = false;
             wartet = startJs(mikro);   // startet in onPageFinished
@@ -1439,14 +1439,14 @@ public class Gespraech extends Activity {
     private String kamName(String src) {
         JSONArray k = kameras();
         for (int i = 1; i < k.length(); i++) if (k.optJSONObject(i).optString("src").equals(src)) return k.optJSONObject(i).optString("name");
-        return k.length() > 0 ? k.optJSONObject(0).optString("name") : "Tür";
+        return k.length() > 0 ? k.optJSONObject(0).optString("name") : T.s("Tür", "Door");
     }
 
     private void kamZeigen() {
         if (kamZeile == null) return;
         if (kameras().length() < 2) { kamZeile.setVisibility(View.GONE); return; }
-        kamKnopf.setText("📷 Bild: " + kamName(kamSrc) + " ▾");
-        tonKnopf.setText("🔊 Ton: " + kamName(tonSrc) + " ▾");
+        kamKnopf.setText(T.s("📷 Bild: ", "📷 Picture: ") + kamName(kamSrc) + " ▾");
+        tonKnopf.setText(T.s("🔊 Ton: ", "🔊 Sound: ") + kamName(tonSrc) + " ▾");
         kamZeile.setVisibility(View.VISIBLE);
     }
 
@@ -1454,7 +1454,7 @@ public class Gespraech extends Activity {
     private void kamWahl(boolean ton) {
         JSONArray k = kameras();
         if (k.length() < 2) return;
-        if (sparBild != null && sparBild.getVisibility() == View.VISIBLE) { hinweis("Erst „Live starten“"); return; }
+        if (sparBild != null && sparBild.getVisibility() == View.VISIBLE) { hinweis(T.s("Erst „Live starten“", "First \"Start live\"")); return; }
         String jetzt = ton ? tonSrc : kamSrc;
         String[] n = new String[k.length()];
         for (int i = 0; i < n.length; i++) {
@@ -1462,14 +1462,14 @@ public class Gespraech extends Activity {
             n[i] = (an ? "●  " : "○  ") + k.optJSONObject(i).optString("name");
         }
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(ton ? "Ton – hören und sprechen mit …" : "Bild von …")
-                .setNegativeButton("Abbrechen", null)
+                .setTitle(ton ? T.s("Ton – hören und sprechen mit …", "Sound – hear and talk with …") : T.s("Bild von …", "Picture from …"))
+                .setNegativeButton(T.s("Abbrechen", "Cancel"), null)
                 .create();
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(8), dp(20), 0);
         android.widget.CheckBox auch = new android.widget.CheckBox(this);
-        auch.setText(ton ? "Bild auch umschalten" : "Ton auch umschalten");
+        auch.setText(ton ? T.s("Bild auch umschalten", "Switch the picture too") : T.s("Ton auch umschalten", "Switch the sound too"));
         auch.setTextColor(Color.WHITE);
         auch.setChecked(true);   // standardmäßig Bild und Ton zusammen (Nutzer 2026-11-22), Häkchen raus = getrennt
         for (int i = 0; i < n.length; i++) {
@@ -1520,7 +1520,7 @@ public class Gespraech extends Activity {
         tuerKlappe.setVisibility(oe ? View.VISIBLE : View.GONE);
         extrasBauen();
         statusZeigen(Anruf.cfg);
-        hinweis(kid.isEmpty() ? "Bedienung: " + Anruf.name() : "Bedienung jetzt: " + n);
+        hinweis(kid.isEmpty() ? T.s("Bedienung: ", "Controls: ") + Anruf.name() : T.s("Bedienung jetzt: ", "Controls now: ") + n);
     }
 
     private void kamSetzen(String ton, String bild) {
@@ -1530,8 +1530,8 @@ public class Gespraech extends Activity {
         String an = String.valueOf(!kamSrc.equals(tonSrc));
         if (tonNeu) {   // Hauptverbindung neu zur Ton-Quelle (Mikro im Modus "schnell" spricht dorthin)
             js("kamAn=" + an + ";" + startJs(Anruf.zustand == Anruf.AKTIV));
-            if ("gemischt".equals(modus) && !tonSrc.isEmpty()) hinweis("Modus „gemischt“: dein Mikro geht weiter an die Tür");
-            else if (!tonSrc.isEmpty()) hinweis("Ton jetzt von " + kamName(tonSrc));
+            if ("gemischt".equals(modus) && !tonSrc.isEmpty()) hinweis(T.s("Modus „gemischt“: dein Mikro geht weiter an die Tür", "Mode \"mixed\": your mic keeps going to the door"));
+            else if (!tonSrc.isEmpty()) hinweis(T.s("Ton jetzt von ", "Sound now from ") + kamName(tonSrc));
         } else js("kam(" + an + ")");
         kamZeigen();
     }
@@ -1567,7 +1567,7 @@ public class Gespraech extends Activity {
                         sdpA = new JSONObject(a.text).getString("sdp"); weg = "unterwegs";
                     } catch (Exception e) { Log.w(Anruf.TAG, "Signal über HA: " + e); }
                 }
-                if (sdpA == null || sdpA.isEmpty()) { statusSetzen("! Keine Verbindung zur Kamera"); return; }
+                if (sdpA == null || sdpA.isEmpty()) { statusSetzen(T.s("! Keine Verbindung zur Kamera", "! No connection to the camera")); return; }
                 Log.i(Anruf.TAG, "go2rtc-Antwort " + src + " (" + weg + ") nach " + (SystemClock.elapsedRealtime() - t0) + " ms");
                 js(fn + "(" + JSONObject.quote(sdpA) + ")");
             }).start();

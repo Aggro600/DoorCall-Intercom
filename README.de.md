@@ -49,6 +49,8 @@ mit, werden dazugeholt oder ausgesperrt.
   Quellcode: [`app/`](app).
 - go2rtc mit einem Stream der Klingelkamera. Gegensprechen braucht einen Rückkanal (z. B. RTSP/ONVIF-Backchannel;
   eine Reolink Video Doorbell nimmt PCMU an).
+- **Sprache:** DoorCall-Seite, Dashboard-Karte und Meldungen richten sich nach der Sprache von Home Assistant, die App nach der
+  Sprache des Handys – Deutsch, wenn Deutsch eingestellt ist, sonst Englisch.
 
 ## Installation
 

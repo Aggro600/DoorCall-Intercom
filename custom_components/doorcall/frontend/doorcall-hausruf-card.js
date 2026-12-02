@@ -8,12 +8,14 @@ const SCHLUESSEL = "doorcall_geraet", FEST = "doorcall_geraet_fest";
 const lesen = (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
 const schreiben = (k, g) => { try { localStorage.setItem(k, g); } catch (e) { /* privat */ } };
 let erkannt = "";
+let SPRACHE = "en";   // Home-Assistant-Sprache; alles außer Deutsch -> Englisch (GitHub-Issue #1)
+const L = (de, en) => (String(SPRACHE).toLowerCase().startsWith("de") ? de : en);
 const ich = () => lesen(FEST) || erkannt || lesen(SCHLUESSEL);
 const ichSetzen = (g) => { schreiben(FEST, g); schreiben(SCHLUESSEL, g); };
 
 class DoorCallHausrufCard extends HTMLElement {
   setConfig(c) { this._c = c || {}; this._zeigen(); }
-  set hass(h) { this._hass = h; if (!this._da) this._zeigen(); }
+  set hass(h) { this._hass = h; SPRACHE = h.language || "en"; if (!this._da) this._zeigen(); }
   getCardSize() { return 2; }
   static getStubConfig() { return { name: "Hausruf", icon: "mdi:account-voice" }; }
 
@@ -22,14 +24,14 @@ class DoorCallHausrufCard extends HTMLElement {
     this._da = true;
     this.innerHTML = `<ha-card style="cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 8px;min-height:110px;gap:8px">
       <ha-icon icon="${esc(this._c.icon || "mdi:account-voice")}" style="--mdc-icon-size:40px;color:var(--state-icon-color, var(--primary-color))"></ha-icon>
-      <div style="font-size:16px">${esc(this._c.name || "Hausruf")}</div></ha-card>`;
+      <div style="font-size:16px">${esc(this._c.name || L("Hausruf", "Intercom"))}</div></ha-card>`;
     this.querySelector("ha-card").onclick = () => this._los();
   }
 
   async _los() {
     let d;
     try { d = await this._hass.callWS({ type: "doorcall/ziele", ua: navigator.userAgent || "" }); erkannt = d.ich || ""; }
-    catch (e) { this._fenster("Hausruf", `<p>DoorCall nicht erreichbar: ${esc(e.message || e)}</p>`, []); return; }
+    catch (e) { this._fenster(L("Hausruf", "Intercom"), `<p>${L("DoorCall nicht erreichbar", "DoorCall not reachable")}: ${esc(e.message || e)}</p>`, []); return; }
     const geraete = d.geraete || [];
     if (!ich() || !geraete.some((g) => g.id === ich())) return this._wer(geraete, d);
     if (this._c.an) return this._rufen(this._c.an);
@@ -37,47 +39,47 @@ class DoorCallHausrufCard extends HTMLElement {
   }
 
   _wer(geraete, d) {
-    this._fenster("Welches Gerät ist das?", `<p>Einmal festlegen – der Hausruf startet dann immer von diesem Gerät. Wird hier im Browser gemerkt.</p>`,
-      [...(lesen(FEST) && erkannt ? [{ text: "↺  Automatisch erkennen", los: () => { try { localStorage.removeItem(FEST); } catch (e) {} this._c.an ? this._rufen(this._c.an) : this._ziel(geraete, d); } }] : []),
+    this._fenster(L("Welches Gerät ist das?", "Which device is this?"), `<p>${L("Einmal festlegen – der Hausruf startet dann immer von diesem Gerät. Wird hier im Browser gemerkt.", "Set it once – intercom calls then always start from this device. Remembered in this browser.")}</p>`,
+      [...(lesen(FEST) && erkannt ? [{ text: L("↺  Automatisch erkennen", "↺  Detect automatically"), los: () => { try { localStorage.removeItem(FEST); } catch (e) {} this._c.an ? this._rufen(this._c.an) : this._ziel(geraete, d); } }] : []),
       ...geraete.map((g) => ({ text: g.name, los: () => { ichSetzen(g.id); this._c.an ? this._rufen(this._c.an) : this._ziel(geraete, d); } }))]);
   }
 
   _ziel(geraete, d) {
     const von = geraete.find((g) => g.id === ich());
-    const ziele = [...((d.tueren || {})[ich()] || []), { id: "alle", name: "Alle" }, ...(d.gruppen || []).map((g) => ({ id: g.id, name: "Gruppe " + g.name })),
+    const ziele = [...((d.tueren || {})[ich()] || []), { id: "alle", name: L("Alle", "All") }, ...(d.gruppen || []).map((g) => ({ id: g.id, name: L("Gruppe ", "Group ") + g.name })),
       ...geraete.filter((g) => g.id !== ich())];
-    const wie = lesen(FEST) ? "festgelegt" : erkannt === ich() ? "erkannt" : "gemerkt";
-    this._fenster("Hausruf an …", `<p>Von: <b>${esc(von ? von.name : ich())}</b> (${wie})
-        · <a href="#" data-wer>anderes Gerät</a></p>`,
+    const wie = lesen(FEST) ? L("festgelegt", "set") : erkannt === ich() ? L("erkannt", "detected") : L("gemerkt", "remembered");
+    this._fenster(L("Hausruf an …", "Intercom call to …"), `<p>${L("Von", "From")}: <b>${esc(von ? von.name : ich())}</b> (${wie})
+        · <a href="#" data-wer>${L("anderes Gerät", "other device")}</a></p>`,
       ziele.map((z) => ({ text: z.name, los: () => z.id.startsWith("klingel:") ? this._rufen(z.id) : this._art(z, geraete) })),
       (box) => { box.querySelector("[data-wer]").onclick = (e) => { e.preventDefault(); this._wer(geraete, d); }; });
   }
 
   _art(z, geraete) {
     const auto = z.id === "alle" || z.id.startsWith("gruppe:") ? geraete.some((g) => g.auto && g.id !== ich()) : geraete.some((g) => g.id === z.id && g.auto);
-    this._fenster("Hausruf an " + z.name, `<p>Wie soll es klingeln?</p>`, [
-      { text: "🔔  Normal – wie am Gerät eingestellt", los: () => this._runde(z, "normal") },
-      { text: "🔊  Laut – Lautstärke erzwingen", los: () => this._runde(z, "laut") },
-      { text: "🔕  Lautlos – nur anzeigen, kein Ton", los: () => this._runde(z, "lautlos") },
-      ...(auto ? [{ text: "⚡  Direkt durchstellen – nimmt automatisch an", los: () => this._rufen(z.id, "durchstellen") }] : []),
+    this._fenster(L("Hausruf an ", "Intercom call to ") + z.name, `<p>${L("Wie soll es klingeln?", "How should it ring?")}</p>`, [
+      { text: L("🔔  Normal – wie am Gerät eingestellt", "🔔  Normal – as set on the device"), los: () => this._runde(z, "normal") },
+      { text: L("🔊  Laut – Lautstärke erzwingen", "🔊  Loud – force the volume"), los: () => this._runde(z, "laut") },
+      { text: L("🔕  Lautlos – nur anzeigen, kein Ton", "🔕  Silent – only show, no sound"), los: () => this._runde(z, "lautlos") },
+      ...(auto ? [{ text: L("⚡  Direkt durchstellen – nimmt automatisch an", "⚡  Put through directly – answers automatically"), los: () => this._rufen(z.id, "durchstellen") }] : []),
     ]);
   }
 
   _runde(z, art) {   // mehrere Ziele: wer darf rangehen? (2026-11-22)
     if (this._c.runde || !(z.id === "alle" || z.id.startsWith("gruppe:"))) return this._rufen(z.id, art);
-    this._fenster("Hausruf an " + z.name, `<p>Wer soll rangehen?</p>`, [
-      { text: "☝️  Einer – wer zuerst annimmt, bei den anderen hört es auf", los: () => this._rufen(z.id, art, "einer") },
-      { text: "👥  Alle – alle klingeln weiter, jeder kann dazukommen", los: () => this._rufen(z.id, art, "alle") },
+    this._fenster(L("Hausruf an ", "Intercom call to ") + z.name, `<p>${L("Wer soll rangehen?", "Who should answer?")}</p>`, [
+      { text: L("☝️  Einer – wer zuerst annimmt, bei den anderen hört es auf", "☝️  One – whoever answers first, the others stop ringing"), los: () => this._rufen(z.id, art, "einer") },
+      { text: L("👥  Alle – alle klingeln weiter, jeder kann dazukommen", "👥  All – all keep ringing, anyone can join"), los: () => this._rufen(z.id, art, "alle") },
     ]);
   }
 
   async _rufen(an, art = this._c.art || "normal", runde = this._c.runde || "alle") {
     try {
       await this._hass.callService("doorcall", "hausruf", { von: ich(), an: [an], art, runde });
-      this._fenster("Hausruf", "<p>Ruft an … Das Gesprächsfenster öffnet sich in der App „Türklingel“.</p>", []);
+      this._fenster(L("Hausruf", "Intercom"), `<p>${L("Ruft an … Das Gesprächsfenster öffnet sich in der App „Türklingel“.", "Calling … The call window opens in the app \"Türklingel\".")}</p>`, []);
       setTimeout(() => this._zu(), 2500);
     } catch (e) {
-      this._fenster("Hausruf", `<p>${esc(e.message || e)}</p>`, []);
+      this._fenster(L("Hausruf", "Intercom"), `<p>${esc(e.message || e)}</p>`, []);
     }
   }
 
@@ -167,7 +169,7 @@ class DoorCallHausrufDialog extends HTMLElement {
       d.addEventListener("closed", (e) => { if (e.target === d) this._geschlossen(); });
       if (!customElements.get("ha-icon-button")) {   // HA-Schließen-Knopf noch nicht geladen: gleiches X selbst
         const x = document.createElement("button");
-        x.className = "x"; x.slot = "headerNavigationIcon"; x.setAttribute("aria-label", "Schließen");
+        x.className = "x"; x.slot = "headerNavigationIcon"; x.setAttribute("aria-label", L("Schließen", "Close"));
         x.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg>';
         x.onclick = () => this.closeDialog();
         d.appendChild(x);
@@ -179,7 +181,7 @@ class DoorCallHausrufDialog extends HTMLElement {
     } else {
       const s = document.createElement("div");
       s.className = "scrim";
-      s.innerHTML = `<div class="flaeche" role="dialog" aria-modal="true"><div class="kopf"><button class="x" aria-label="Schließen">
+      s.innerHTML = `<div class="flaeche" role="dialog" aria-modal="true"><div class="kopf"><button class="x" aria-label="${L("Schließen", "Close")}">
         <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg>
         </button><h2></h2></div><div class="koerper"></div></div>`;
       s.onclick = (e) => { if (e.target === s) this.closeDialog(); };

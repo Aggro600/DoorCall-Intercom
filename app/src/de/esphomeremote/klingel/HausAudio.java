@@ -80,7 +80,7 @@ final class HausAudio {
                     if (basis.isEmpty() || !laeuft) continue;
                     // extern: kurze Pakete (Proxys geben endlose Uploads nicht weiter), intern: Strom
                     if (Hochladen.senden(basis, basis.equals(extern) && !basis.equals(cfg.optString("ha")), Anruf.pfad(cfg, "haus_mik") + query(cfg),
-                            quelle, FRAME, RATE * 2 / 5, "Hausruf-Mikro")) break;
+                            quelle, FRAME, RATE * 2 / 5, T.s("Hausruf-Mikro", "Intercom mic"))) break;
                 }
                 if (laeuft) try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
             }

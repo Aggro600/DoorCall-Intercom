@@ -60,6 +60,22 @@ DIENST = {"switch": ("switch", "turn_on"), "input_boolean": ("input_boolean", "t
           "light": ("light", "turn_on"), "scene": ("scene", "turn_on")}
 
 SCHALTER_DOMAINS = ("input_boolean", "switch", "light", "fan")
+_SPRACHE: list = [None]   # hass, gesetzt in Tuerklingel.__init__
+
+
+def _tx(de: str, en: str) -> str:
+    """Text in der Sprache von Home Assistant: Deutsch nur, wenn HA auf Deutsch steht, sonst Englisch (GitHub-Issue #1)."""
+    h = _SPRACHE[0]
+    return de if h is not None and str(h.config.language or "").lower().startswith("de") else en
+
+
+def _zustand(state: str) -> str:
+    return (ZUSTAND_TEXT if _tx("de", "en") == "de" else ZUSTAND_TEXT_EN).get(state, state)
+
+
+ZUSTAND_TEXT_EN = {"on": "on", "off": "off", "locked": "locked", "unlocked": "unlocked", "locking": "locking …",
+                   "unlocking": "unlocking …", "open": "open", "opening": "opening …", "closed": "closed", "closing": "closing …",
+                   "jammed": "jammed", "unavailable": "unavailable", "unknown": "unknown", "home": "home", "not_home": "away"}
 ZUSTAND_TEXT = {"on": "an", "off": "aus", "locked": "verriegelt", "unlocked": "entriegelt", "locking": "verriegelt …",
                 "unlocking": "entriegelt …", "open": "offen", "opening": "öffnet …", "closed": "zu", "closing": "schließt …",
                 "jammed": "klemmt", "unavailable": "nicht erreichbar", "unknown": "unbekannt", "home": "zu Hause",
@@ -92,20 +108,20 @@ def validate_anruf(a) -> dict:
     geraete = [str(g) for g in (a.get("geraete") or []) if re.fullmatch(r"mobile_app_[a-z0-9_]+", str(g))][:8]
     go2rtc = str(a.get("go2rtc") or "").strip().rstrip("/")
     if go2rtc and not re.fullmatch(r"https?://[^\s/]+(/[^\s]*)?", go2rtc):
-        raise vol.Invalid(f"Anruf: go2rtc-Adresse '{go2rtc}' ungültig")
+        raise vol.Invalid(_tx(f"Anruf: go2rtc-Adresse '{go2rtc}' ungültig", f"Call: go2rtc address '{go2rtc}' invalid"))
     src = str(a.get("src") or "").strip()
     if src and not re.fullmatch(r"[A-Za-z0-9_.\-]{1,64}", src):
-        raise vol.Invalid(f"Anruf: Stream '{src}' ungültig")
+        raise vol.Invalid(_tx(f"Anruf: Stream '{src}' ungültig", f"Call: stream '{src}' invalid"))
     oe = str(a.get("oeffnen") or "").strip()
     if oe and (not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", oe) or oe.split(".")[0] not in OEFFNEN_DOMAINS):
-        raise vol.Invalid(f"Anruf: '{oe}' kann keine Tür öffnen")
+        raise vol.Invalid(_tx(f"Anruf: '{oe}' kann keine Tür öffnen", f"Call: '{oe}' cannot open a door"))
     aktionen = []
     for x in (a.get("aktionen") or [])[:3]:   # eigene Knöpfe im Anruf (Licht, Schnellantwort ...), 2026-11-21
         e, n = str((x or {}).get("entity") or "").strip(), str((x or {}).get("name") or "").strip()[:16]
         if not e:
             continue
         if not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", e) or e.split(".")[0] not in AKTION_DOMAINS:
-            raise vol.Invalid(f"Anruf: '{e}' geht nicht als Knopf")
+            raise vol.Invalid(_tx(f"Anruf: '{e}' geht nicht als Knopf", f"Call: '{e}' cannot be used as a button"))
         aktionen.append({"name": n or e.split(".")[1][:16], "entity": e})
     def liste(roh, n, doms, art):
         out = []
@@ -114,12 +130,12 @@ def validate_anruf(a) -> dict:
             if not e:
                 continue
             if not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", e) or (doms and e.split(".")[0] not in doms):
-                raise vol.Invalid(f"Anruf: '{e}' geht nicht als {art}")
+                raise vol.Invalid(_tx(f"Anruf: '{e}' geht nicht als {art}", f"Call: '{e}' cannot be used as {art}"))
             out.append({"name": nm or e.split(".")[1][:20], "entity": e})
         return out
     an = str(a.get("antwort") or "").strip()   # Schnellantworten (2026-11-21): select mit den Ansagen der Klingel
     if an and (not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", an) or an.split(".")[0] not in ("select", "input_select")):
-        raise vol.Invalid(f"Anruf: '{an}' ist keine Auswahl (select)")
+        raise vol.Invalid(_tx(f"Anruf: '{an}' ist keine Auswahl (select)", f"Call: '{an}' is not a select"))
     gruppen = [str(g).strip()[:24] for g in (a.get("gruppen") or []) if str(g).strip()][:6]
     pro_geraet = {}   # 2026-11-22: je Klingel und Gerät abweichend: laut ("klingel", -1 lautlos, 0 wie am Gerät, 10-100), fenster
     for g, e in ((a.get("pro_geraet") or {}) if isinstance(a.get("pro_geraet"), dict) else {}).items():
@@ -141,7 +157,7 @@ def validate_anruf(a) -> dict:
         if not ks:
             continue
         if not re.fullmatch(r"[A-Za-z0-9_.\-]{1,64}", ks):
-            raise vol.Invalid(f"Anruf: Kamera-Stream '{ks}' ungültig")
+            raise vol.Invalid(_tx(f"Anruf: Kamera-Stream '{ks}' ungültig", f"Call: camera stream '{ks}' invalid"))
         kameras.append({"name": kn or ks, "src": ks})
     return {"kameras": kameras, "pro_geraet": pro_geraet, "gruppen": gruppen, "mitschauen": a.get("mitschauen", True) is not False,
             "sprechen": "gemischt" if a.get("sprechen") == "gemischt" else "einer",
@@ -185,6 +201,7 @@ def _b64(d: dict) -> str:
 class Tuerklingel:
     def __init__(self, hass: HomeAssistant, store, daten: dict) -> None:
         self.hass = hass
+        _SPRACHE[0] = hass
         self.store = store
         self.daten = daten
         self.anrufe: dict[str, dict] = {}     # id -> {kid, start, geraete, angenommen, von}
@@ -301,7 +318,7 @@ class Tuerklingel:
                             "eingeladen": [], "ende": 0.0, "modus": a.get("sprechen", "einer"), "gesperrt": [],
                             "sprecher_set": []}
         for g in geraete:   # sofort: Gerät ruft selbst die Tür an -> gleich im Gespräch, kein Klingeln
-            await self._senden(g, "KLINGELN", self._payload(aid, g, **({"sofort": True, "hinweis": "Du rufst die Tür an"} if sofort else {})))
+            await self._senden(g, "KLINGELN", self._payload(aid, g, **({"sofort": True, "hinweis": _tx("Du rufst die Tür an", "You are calling the door")} if sofort else {})))
         if self.anrufe[aid]["modus"] == "gemischt":   # Rückkanal schon beim Klingeln öffnen (go2rtc braucht 6-8 s)
             self.mischer(aid)._play()
         _LOGGER.info("Türklingel %s: Anruf %s an %s", k["name"], aid, ", ".join(geraete))
@@ -531,13 +548,13 @@ class Tuerklingel:
             return await self.tuer_anrufen(str(ziele[0])[8:], von)
         art = art if art in ("normal", "laut", "lautlos", "durchstellen") else "normal"
         runde = "einer" if runde == "einer" and art != "durchstellen" else "alle"
-        if not re.fullmatch(r"mobile_app_[a-z0-9_]+", von or ""):
-            return None, "Gerät unbekannt"
+        if not re.fullmatch(r"mobile_app_[a-z0-9_]+", von or "") or von not in self.app_geraete():
+            return None, _tx("Gerät unbekannt", "Unknown device")   # nur Geräte mit App dürfen anrufen (2026-12-02)
         alle_an = [g for g in self.ziele(ziele or ["alle"]) if g != von]
         an = self.nicht_ruhig(alle_an, "Hausruf")
         if not an:
-            return None, ("Alle Angerufenen sind gerade in einer Ruhe-Zone" if alle_an
-                          else "Niemand zum Anrufen (Geräte mit App „Türklingel“)")
+            return None, (_tx("Alle Angerufenen sind gerade in einer Ruhe-Zone", "Everyone called is in a quiet zone right now") if alle_an
+                          else _tx("Niemand zum Anrufen (Geräte mit App „Türklingel“)", "Nobody to call (devices with the app \"Türklingel\")"))
         jetzt = time.time()
         aid = f"hausruf_{int(jetzt * 1000)}"
         self.anrufe = {i: y for i, y in self.anrufe.items() if jetzt - y["start"] < 3600}
@@ -545,10 +562,10 @@ class Tuerklingel:
                             "angenommen": 0.0, "von": "", "schluessel": {}, "teil": {}, "frei": True, "sprecher": "",
                             "eingeladen": list(an), "ende": 0.0, "modus": "haus", "gesperrt": [], "sprecher_set": [],
                             "laut_modus": art if art in ("normal", "lautlos") else "laut", "runde": runde}
-        await self._senden(von, "KLINGELN", self._payload(aid, von, sofort=True, hinweis="Hausruf läuft …"))
+        await self._senden(von, "KLINGELN", self._payload(aid, von, sofort=True, hinweis=_tx("Hausruf läuft …", "Intercom call …")))
         for g in an:
             zwingen = art == "durchstellen" and bool(self.geraet_einst(g).get("auto"))
-            await self._senden(g, "KLINGELN", self._payload(aid, g, hinweis=f"{self.name(von)} ruft",
+            await self._senden(g, "KLINGELN", self._payload(aid, g, hinweis=_tx(f"{self.name(von)} ruft", f"{self.name(von)} is calling"),
                                                             **({"sofort": True, "gezwungen": True} if zwingen else {})))
         _LOGGER.info("Hausruf %s: %s ruft %s (%s)", aid, von, ", ".join(an), runde)
         self.hass.bus.async_fire(EREIGNIS, {"aktion": "hausruf", "geraet": von, "anruf": aid, "klingel": "",
@@ -562,7 +579,7 @@ class Tuerklingel:
 
     def tuer_ziele(self, g: str) -> list[dict]:
         """Klingeln, die dieses Gerät selbst anrufen darf (für die Auswahl)."""
-        return [{"id": f"klingel:{k['id']}", "name": f"{'🚪' if k.get('ausloeser') else '📹'} {k.get('name', 'Tür')} anrufen"}   # ohne Klingelknopf = Kamera
+        return [{"id": f"klingel:{k['id']}", "name": f"{'🚪' if k.get('ausloeser') else '📹'} " + _tx(f"{k.get('name', 'Tür')} anrufen", f"Call {k.get('name', 'door')}")}   # ohne Klingelknopf = Kamera
                 for k in self.daten.get("klingeln") or [] if k.get("id") and self.eingetragen(k, g)]
 
     async def tuer_anrufen(self, kid: str, von: str) -> tuple[str | None, str]:
@@ -572,18 +589,18 @@ class Tuerklingel:
         if not k:
             return None, "Klingel unbekannt"
         if not self.eingetragen(k, von):
-            return None, f"Gerät ist bei „{k.get('name', 'Tür')}“ nicht eingetragen"
+            return None, _tx(f"Gerät ist bei „{k.get('name', 'Tür')}“ nicht eingetragen", f"Device is not assigned to \"{k.get('name', 'door')}\"")
         jetzt = time.time()
         for x in self.anrufe.values():
             if x["kid"] == kid and not x["ende"] and not x["angenommen"] and jetzt - x["start"] < (k.get("anruf") or {}).get("dauer", 30):
                 return None, "Es klingelt gerade – bitte annehmen"
         aid = await self.anrufen(kid, [von], probe=True, sofort=True)
         if not aid:
-            return None, "Anruf nicht möglich"
+            return None, _tx("Anruf nicht möglich", "Call not possible")
         _LOGGER.info("Türklingel %s: %s ruft die Tür an", k.get("name"), von)
         self.hass.bus.async_fire(EREIGNIS, {"aktion": "tuer_anrufen", "geraet": von, "anruf": aid, "klingel": kid,
                                             "name": k.get("name", "")})
-        return aid, f"Ruft {k.get('name', 'die Tür')} an"
+        return aid, _tx(f"Ruft {k.get('name', 'die Tür')} an", f"Calling {k.get('name', 'the door')}")
 
     def haus_mischer(self, aid: str) -> "HausMischer":
         m = self._haus.get(aid)
@@ -686,7 +703,7 @@ class Tuerklingel:
             t["gesperrt"] = t["g"] in x.get("gesperrt", [])
         if r["darf_leiten"]:
             weg = set(teil)
-            r["einladbar"] = [{"id": f"gruppe:{gr['name']}", "name": f"Gruppe {gr['name']}"} for gr in self.gruppen()
+            r["einladbar"] = [{"id": f"gruppe:{gr['name']}", "name": _tx(f"Gruppe {gr['name']}", f"Group {gr['name']}")} for gr in self.gruppen()
                               if set(gr["geraete"]) - weg] + [{"id": y, "name": self.name(y)} for y in self.app_geraete() if y not in weg]
         return r
 
@@ -706,7 +723,7 @@ class Tuerklingel:
                 continue
             if x["frei"] and not x["ende"] and not self.ruhig(g):
                 await self._senden(g, "BEENDEN", {"id": aid, "angebot": self._payload(
-                    aid, g, hinweis=hinweis or f"{self.name(x['von'])} spricht mit der Tür")})
+                    aid, g, hinweis=hinweis or _tx(f"{self.name(x['von'])} spricht mit der Tür", f"{self.name(x['von'])} is talking to the door"))})
             else:
                 await self._senden(g, "BEENDEN", {"id": aid})
 
@@ -732,7 +749,7 @@ class Tuerklingel:
                 x["weg"].remove(g)
             if g in x.get("klingel_aus", []):
                 x["klingel_aus"].remove(g)
-            await self._senden(g, "KLINGELN", self._payload(aid, g, hinweis=f"{von} holt dich dazu", eingeladen=True))
+            await self._senden(g, "KLINGELN", self._payload(aid, g, hinweis=_tx(f"{von} holt dich dazu", f"{von} brings you in"), eingeladen=True))
         _LOGGER.info("Türklingel: %s holt %s dazu", x["von"], ", ".join(neu))
         return True, "Klingelt bei " + ", ".join(self.name(g) for g in neu)
 
@@ -773,11 +790,11 @@ class Tuerklingel:
                 geraet, str(j.get("geraet_schluessel") or "")):
             # ohne laufenden Anruf: Geräte-Schlüssel aus der Einrichtung (EINRICHTEN) nötig; ältere Apps bekommen ihn
             # mit der nächsten Einrichtung bzw. dem nächsten Anruf
-            return antwort(False, "Gerät nicht eingerichtet – bitte App aktualisieren")
+            return antwort(False, _tx("Gerät nicht eingerichtet – bitte App aktualisieren", "Device not set up – please update the app"))
         if aktion == "hallo":   # App hat die stille Einrichtung bekommen (oder startet neu) -> Gerät mit App
             if not self.erlaubt(geraet):
                 _LOGGER.info("DoorCall: %s hat die App, ist aber nicht freigegeben", geraet)
-                return antwort(False, "Gerät in DoorCall nicht freigegeben")
+                return antwort(False, _tx("Gerät in DoorCall nicht freigegeben", "Device not enabled in DoorCall"))
             if re.fullmatch(r"mobile_app_[a-z0-9_]+", geraet) and geraet in self.alle_handy_geraete():
                 ok = self.daten.setdefault("geraete_schluessel_bestaetigt", [])
                 if geraet not in ok:
@@ -790,13 +807,13 @@ class Tuerklingel:
                     hass.bus.async_fire(EREIGNIS, {"aktion": "neues_geraet", "geraet": geraet, "anruf": "", "klingel": "",
                                                    "name": self.name(geraet), "app": j.get("app")})
                 return antwort(True, "")
-            return antwort(False, "Gerät unbekannt")
+            return antwort(False, _tx("Gerät unbekannt", "Unknown device"))
         if aktion in ("hausruf_start", "hausruf_ziele"):   # Hausruf aus der App: nur Geräte, die die App schon kennt
             if geraet not in self.app_geraete():
-                return antwort(False, "Gerät unbekannt")
+                return antwort(False, _tx("Gerät unbekannt", "Unknown device"))
             if aktion == "hausruf_ziele":
-                return web.json_response({"ok": True, "ziele": self.tuer_ziele(geraet) + [{"id": "alle", "name": "Alle"}] + [
-                    {"id": f"gruppe:{gr['name']}", "name": f"Gruppe {gr['name']}"} for gr in self.gruppen()] + [
+                return web.json_response({"ok": True, "ziele": self.tuer_ziele(geraet) + [{"id": "alle", "name": _tx("Alle", "All")}] + [
+                    {"id": f"gruppe:{gr['name']}", "name": _tx(f"Gruppe {gr['name']}", f"Group {gr['name']}")} for gr in self.gruppen()] + [
                     {"id": g, "name": self.name(g)} for g in self.app_geraete() if g != geraet]})
             aid, text = await self.hausruf(geraet, [str(z) for z in (j.get("ziele") or ["alle"])][:16], str(j.get("art") or "normal"),
                                          str(j.get("runde") or "alle"))
@@ -810,7 +827,7 @@ class Tuerklingel:
         # jede Rückmeldung zu einem Anruf braucht den Schlüssel, den nur dieses Gerät mit dem Anruf bekommen hat
         schluessel_ok = secrets.compare_digest(x.get("schluessel", {}).get(geraet, "-"), str(j.get("schluessel") or ""))
         if not schluessel_ok:
-            return antwort(False, "nicht erlaubt")
+            return antwort(False, _tx("nicht erlaubt", "not allowed"))
         self._app_merken(geraet)
         if aktion != "status":   # Status fragt die App alle paar Sekunden ab - nicht ins Log/auf den Bus
             _LOGGER.info("Türklingel: %s von %s (Anruf %s, App %s)", aktion, geraet, aid, j.get("app") or "vor 4.3")
@@ -826,9 +843,9 @@ class Tuerklingel:
                 kt = k2
         if aktion == "angenommen":
             if x["ende"]:
-                return antwort(False, "Gespräch ist schon vorbei")
+                return antwort(False, _tx("Gespräch ist schon vorbei", "The call is already over"))
             if geraet not in x["geraete"]:
-                return antwort(False, "Gerät gehört nicht zu diesem Anruf")
+                return antwort(False, _tx("Gerät gehört nicht zu diesem Anruf", "Device is not part of this call"))
             self._aufraeumen(x)
             if x.get("art") == "haus":
                 if geraet == x.get("starter") and not x["von"]:
@@ -837,14 +854,14 @@ class Tuerklingel:
                     return web.json_response({"ok": True, "text": "", "rolle": "leiter"})
                 if geraet not in x["teil"]:
                     if not x["teil"] and x["angenommen"]:
-                        return antwort(False, "Gespräch ist schon vorbei")
+                        return antwort(False, _tx("Gespräch ist schon vorbei", "The call is already over"))
                     x["teil"][geraet] = {"seit": jetzt, "zuletzt": jetzt}
                     if not x["von"]:
                         x["angenommen"], x["von"] = jetzt, geraet
                     if x.get("runde") == "einer" and "klingel_aus" not in x and geraet != x.get("starter"):
                         # erster Angerufener ist dran -> bei den anderen aufhören, leise "dazukommen" anbieten
                         x["klingel_aus"] = [g for g in x["geraete"] if g not in x["teil"]]
-                        await self._angebot(x, aid, x["klingel_aus"], f"{self.name(x['starter'])} spricht mit {self.name(geraet)}")
+                        await self._angebot(x, aid, x["klingel_aus"], _tx(f"{self.name(x['starter'])} spricht mit {self.name(geraet)}", f"{self.name(x['starter'])} is talking to {self.name(geraet)}"))
                 return web.json_response({"ok": True, "text": "", "rolle": "leiter" if geraet == x["von"] else "gast"})
             if not x["angenommen"] or (not x["teil"] and not x["von"]):
                 x["angenommen"], x["von"] = jetzt, geraet
@@ -859,7 +876,7 @@ class Tuerklingel:
                 x["teil"][geraet] = {"seit": jetzt, "zuletzt": jetzt}
                 _LOGGER.info("Türklingel: %s kommt als Gast dazu (Leitung %s)", geraet, x["von"])
                 return web.json_response({"ok": True, "text": f"Mit dabei – {self.name(x['von'])} leitet", "rolle": "gast"})
-            return antwort(False, "Mitschauen ist gesperrt")
+            return antwort(False, _tx("Mitschauen ist gesperrt", "Watching along is locked"))
         elif aktion in ("abgelehnt", "verpasst"):
             if geraet not in x.setdefault("abgesagt", []):
                 x["abgesagt"].append(geraet)
@@ -870,7 +887,7 @@ class Tuerklingel:
                     x["teil"].clear(); x["ende"] = jetzt
                     self.mischer_stop(aid)
                     self.haus_stop(aid)
-                    grund = f"{self.name(geraet)} hat das Gespräch für alle beendet"
+                    grund = _tx(f"{self.name(geraet)} hat das Gespräch für alle beendet", f"{self.name(geraet)} ended the call for everyone")
                     for g in andere:
                         x.setdefault("grund", {})[g] = grund
                     await self._alle_raus(x, aid, list(dict.fromkeys([*andere, *x["geraete"]])), grund)
@@ -880,10 +897,10 @@ class Tuerklingel:
                         x["ende"] = jetzt
                         self.mischer_stop(aid)
                         self.haus_stop(aid)
-                        await self._alle_raus(x, aid, [g for g in x["geraete"] if g != geraet], "Gespräch beendet")
+                        await self._alle_raus(x, aid, [g for g in x["geraete"] if g != geraet], _tx("Gespräch beendet", "Call ended"))
         elif aktion in ("status", "schalten", "sprechen", "freigabe", "einladen", "modus", "mik_sperren", "gaeste_leiten"):
             if not schluessel_ok:
-                return antwort(False, "nicht erlaubt")
+                return antwort(False, _tx("nicht erlaubt", "not allowed"))
             if geraet in x.get("raus", ()) and geraet not in x["teil"] and x.get("gemeldet_raus", {}).get(geraet, 0) < jetzt - 30:
                 x.setdefault("gemeldet_raus", {})[geraet] = jetzt   # Gerät ist raus, fragt aber noch (alte App / Meldung nicht angekommen)
                 _LOGGER.warning("Türklingel: %s ist nicht (mehr) im Gespräch, schaut aber noch (App %s)", geraet, j.get("app") or "vor 4.3")
@@ -895,7 +912,7 @@ class Tuerklingel:
                 ok, text = await self._schalten(x, kt, geraet, j.get("nr"))
             elif aktion == "sprechen":
                 if geraet not in x["teil"]:
-                    ok, text = False, "nicht im Gespräch"
+                    ok, text = False, _tx("nicht im Gespräch", "not in the call")
                 elif j.get("an") and geraet in x["gesperrt"]:
                     ok, text = False, "Die Leitung hat dein Mikrofon gesperrt"
                 elif x["modus"] == "gemischt":   # alle dürfen gleichzeitig - HA mischt
@@ -905,19 +922,19 @@ class Tuerklingel:
                         x["sprecher_set"].remove(geraet)
                 elif j.get("an"):
                     if x["sprecher"] and x["sprecher"] != geraet:
-                        text = f"Du sprichst jetzt – {self.name(x['sprecher'])} ist stumm"
+                        text = _tx(f"Du sprichst jetzt – {self.name(x['sprecher'])} ist stumm", f"You are talking now – {self.name(x['sprecher'])} is muted")
                     x["sprecher"] = geraet
                 elif x["sprecher"] == geraet:
                     x["sprecher"] = ""
             elif aktion == "gaeste_leiten":
                 if geraet != x["von"]:
-                    ok, text = False, "Nur wer das Gespräch leitet"
+                    ok, text = False, _tx("Nur wer das Gespräch leitet", "Only whoever leads the call")
                 else:
                     x["gaeste_leiten"] = bool(j.get("an"))
-                    text = "Gäste dürfen mitleiten" if x["gaeste_leiten"] else "Nur du leitest"
+                    text = _tx("Gäste dürfen mitleiten", "Guests may co-lead") if x["gaeste_leiten"] else _tx("Nur du leitest", "Only you lead")
             elif aktion in ("freigabe", "einladen", "modus", "mik_sperren"):
                 if geraet != x["von"] and not (x.get("gaeste_leiten") and geraet in x["teil"]):
-                    ok, text = False, "Nur wer das Gespräch leitet"
+                    ok, text = False, _tx("Nur wer das Gespräch leitet", "Only whoever leads the call")
                 elif aktion == "einladen":
                     ok, text = await self._einladen(x, aid, [str(z) for z in (j.get("ziele") or [])][:16])
                 elif aktion == "modus":
@@ -929,7 +946,7 @@ class Tuerklingel:
                         else:
                             self.mischer(aid)._play()
                         _LOGGER.info("Türklingel: %s stellt Sprechen auf %s", geraet, neu)
-                    text = "Alle dürfen gleichzeitig sprechen (gemischt)" if neu == "gemischt" else "Immer nur einer spricht"
+                    text = _tx("Alle dürfen gleichzeitig sprechen (gemischt)", "Everyone may talk at once (mixed)") if neu == "gemischt" else _tx("Immer nur einer spricht", "One at a time")
                 elif aktion == "mik_sperren":
                     z, an = str(j.get("ziel") or ""), bool(j.get("an"))
                     ziele = [g for g in x["teil"] if g != geraet] if z == "alle" else [z] if z in x["teil"] and z != geraet else []
@@ -959,7 +976,7 @@ class Tuerklingel:
                             x["sprecher"] = ""
                         x["eingeladen"].clear()
                         text = "Mitschauen gesperrt" + (f" – {len(gaeste)} raus" if gaeste else "")
-                        grund = f"{self.name(geraet)} hat das Mitschauen beendet"
+                        grund = _tx(f"{self.name(geraet)} hat das Mitschauen beendet", f"{self.name(geraet)} ended watching along")
                         for g in gaeste:
                             x.setdefault("grund", {})[g] = grund
                         await self._alle_raus(x, aid, [g for g in x["geraete"] if g != geraet], grund)
@@ -968,12 +985,12 @@ class Tuerklingel:
             return web.json_response({"ok": ok, "text": text, **self.status(kt), "runde": self.runde(x, geraet)})
         elif aktion == "antwort":
             if not secrets.compare_digest(x.get("schluessel", {}).get(geraet, "-"), str(j.get("schluessel") or "")):
-                return antwort(False, "nicht erlaubt")
+                return antwort(False, _tx("nicht erlaubt", "not allowed"))
             return antwort(*await self._antwort(x, kt, geraet, j.get("nr"), bool(j.get("oeffnen"))))
         elif aktion in ("oeffnen", "aktion"):
             if not secrets.compare_digest(x.get("schluessel", {}).get(geraet, "-"), str(j.get("schluessel") or "")):
                 _LOGGER.warning("Türklingel: %s von %s ohne gültigen Schlüssel abgelehnt", aktion, geraet)
-                return antwort(False, "nicht erlaubt")
+                return antwort(False, _tx("nicht erlaubt", "not allowed"))
             if aktion == "oeffnen":
                 return antwort(*await self._oeffnen(x, kt, geraet))
             return antwort(*await self._aktion(x, kt, geraet, j.get("nr")))
@@ -999,23 +1016,23 @@ class Tuerklingel:
         try:
             text = liste[int(nr)]
         except (TypeError, ValueError, IndexError):
-            return False, "Ansage unbekannt"
+            return False, _tx("Ansage unbekannt", "Unknown announcement")
         if not self._darf(x, geraet, k):
             return False, "Anruf vorbei"
         ent = a["antwort"]
         _LOGGER.info("Türklingel: %s spielt Schnellantwort '%s' (%s)", geraet, text, ent)
         await self.hass.services.async_call(ent.split(".")[0], "select_option", {"entity_id": ent, "option": text}, blocking=True)
         if not oeffnen:
-            return True, "Ansage läuft"
+            return True, _tx("Ansage läuft", "Announcement playing")
         if not (a.get("oeffnen_frei") and a.get("oeffnen")):
-            return False, "Ansage läuft – Tür öffnen nicht freigegeben"
+            return False, _tx("Ansage läuft – Tür öffnen nicht freigegeben", "Announcement playing – opening the door is not enabled")
         warte = a.get("antwort_oeffnen_s", 8)
 
         async def spaeter():
             await asyncio.sleep(warte)
             await self._oeffnen(x, k, geraet)
         self.hass.async_create_task(spaeter())
-        return True, f"Ansage läuft – Tür öffnet in {warte} s"
+        return True, _tx(f"Ansage läuft – Tür öffnet in {warte} s", f"Announcement playing – door opens in {warte} s")
 
     async def _probeanruf(self, kid: str, geraet: str) -> tuple[bool, str]:
         """Nur an ein Gerät, das bei dieser Klingel eingetragen ist; höchstens alle 20 s (Schlüssel bekommt es per Weckruf)."""
@@ -1027,7 +1044,7 @@ class Tuerklingel:
             kid = (k or {}).get("id", kid)
         an = (k or {}).get("anruf") or {}
         if not k or not eingetragen(k):
-            return False, "Gerät nicht eingetragen"
+            return False, _tx("Gerät nicht eingetragen", "Device not assigned")
         jetzt = time.time()
         if jetzt - self._probe_zeit.get(geraet, 0) < 20:
             return False, "Bitte kurz warten"
@@ -1049,9 +1066,9 @@ class Tuerklingel:
             if st is None:
                 t = "?"
             elif st.domain == "binary_sensor" and st.attributes.get("device_class") in OFFEN_KLASSEN:
-                t = {"on": "offen", "off": "zu"}.get(st.state, ZUSTAND_TEXT.get(st.state, st.state))
+                t = ({"on": "offen", "off": "zu"} if _tx("de", "en") == "de" else {"on": "open", "off": "closed"}).get(st.state, _zustand(st.state))
             else:
-                t = ZUSTAND_TEXT.get(st.state, st.state)
+                t = _zustand(st.state)
                 if (u := st.attributes.get("unit_of_measurement")) and t == st.state:
                     t = f"{t} {u}"
             anz.append({"name": x["name"], "text": t})
@@ -1099,14 +1116,14 @@ class Tuerklingel:
         ent = a.get("oeffnen", "")
         if not (a.get("oeffnen_frei") and ent):
             _LOGGER.warning("Türklingel: Tür öffnen von %s abgelehnt - im Konfigurator nicht freigegeben", geraet)
-            return False, "nicht freigegeben"
+            return False, _tx("nicht freigegeben", "not enabled")
         if not self._darf(x, geraet, k):
             _LOGGER.warning("Türklingel: Tür öffnen von %s abgelehnt - kein laufender Anruf auf diesem Gerät", geraet)
             return False, "Anruf vorbei"
         _LOGGER.warning("Türklingel: %s öffnet %s (%s)", geraet, k["name"], ent)
         await self.hass.services.async_call(*DIENST[ent.split(".")[0]], {"entity_id": ent}, blocking=False)
         x["geoeffnet"] = time.time()
-        return True, "Tür geöffnet"
+        return True, _tx("Tür geöffnet", "Door opened")
 
 
 class Mischer:

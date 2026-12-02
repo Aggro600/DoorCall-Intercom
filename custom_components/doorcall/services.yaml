@@ -15,10 +15,12 @@ hausruf:
       default: normal
       selector:
         select:
+          translation_key: art
           options: ["normal", "laut", "lautlos", "durchstellen"]
     runde:
       required: false
       default: alle
       selector:
         select:
+          translation_key: runde
           options: ["alle", "einer"]

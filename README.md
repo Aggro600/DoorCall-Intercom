@@ -46,6 +46,8 @@ be brought in or locked out.
   "Türklingel"** (Android 10+). **Download the APK from the [latest release](https://github.com/Aggro600/DoorCall-Intercom/releases/latest)** (file
   `DoorCall-Tuerklingel-<version>.apk`, install it on the phone – allow "install unknown apps" once). A Google Play
   listing is in closed testing. Source: [`app/`](app).
+- **Language:** the DoorCall page, the dashboard card and the messages follow the Home Assistant language, the app follows the
+  phone language – German if set to German, English otherwise.
 - go2rtc with a stream of your doorbell camera. Two-way audio needs a backchannel (e.g. RTSP/ONVIF backchannel;
   a Reolink Video Doorbell accepts PCMU).
 

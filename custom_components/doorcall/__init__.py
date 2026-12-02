@@ -27,12 +27,14 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 
-from .core import DOMAIN, Tuerklingel, ansichten, validate_anruf, validate_gruppen, _go2rtc_vorschlag
+from .core import DOMAIN, Tuerklingel, ansichten, validate_anruf, validate_gruppen, _go2rtc_vorschlag, _tx
 
 _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
+HAUSRUF_ART_EN = {"loud": "laut", "silent": "lautlos", "put_through": "durchstellen"}
+HAUSRUF_RUNDE_EN = {"all": "alle", "one": "einer"}
 IMPULS = ("button", "input_button", "event")   # Auslöser ohne "on": jede Änderung zählt
-VERSION_JS = "2026.11.26.1"
+VERSION_JS = "2026.12.2.1"
 
 
 def validate_klingeln(roh) -> list[dict]:
@@ -52,10 +54,10 @@ def validate_klingeln(roh) -> list[dict]:
         ids.add(kid)
         a = str(k.get("ausloeser") or "").strip()
         if a and not re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", a):
-            raise vol.Invalid(f"Auslöser '{a}' ungültig")
+            raise vol.Invalid(_tx(f"Auslöser '{a}' ungültig", f"Trigger '{a}' invalid"))
         c = str(k.get("kamera") or "").strip()
         if c and not re.fullmatch(r"camera\.[a-z0-9_]+", c):
-            raise vol.Invalid(f"Kamera '{c}' ungültig")
+            raise vol.Invalid(_tx(f"Kamera '{c}' ungültig", f"Camera '{c}' invalid"))
         out.append({"id": kid, "name": name, "ausloeser": a, "kamera": c, "anruf": validate_anruf(k.get("anruf"))})
     return out
 
@@ -163,15 +165,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _einrichten_planen(hass, entry, t)
     if not hass.services.has_service(DOMAIN, "hausruf"):
         async def _hausruf(call: ServiceCall) -> None:
-            aid, text = await _t(hass).hausruf(call.data["von"], call.data.get("an") or ["alle"], call.data.get("art", "normal"),
-                                                call.data.get("runde", "alle"))
+            # englische Werte gehen auch (GitHub-Issue #1): all / group:<Name> / loud / silent / put_through / one
+            an = [("alle" if z == "all" else "gruppe:" + z[6:] if z.startswith("group:") else z) for z in (call.data.get("an") or ["alle"])]
+            art = HAUSRUF_ART_EN.get(call.data.get("art", "normal"), call.data.get("art", "normal"))
+            runde = HAUSRUF_RUNDE_EN.get(call.data.get("runde", "alle"), call.data.get("runde", "alle"))
+            aid, text = await _t(hass).hausruf(call.data["von"], an, art, runde)
             if not aid:
                 raise HomeAssistantError(text)
         hass.services.async_register(DOMAIN, "hausruf", _hausruf, schema=vol.Schema({
             vol.Required("von"): vol.Match(r"^mobile_app_[a-z0-9_]+$"),
             vol.Optional("an"): vol.All(cv.ensure_list, [cv.string]),
-            vol.Optional("art", default="normal"): vol.In(["normal", "laut", "lautlos", "durchstellen"]),
-            vol.Optional("runde", default="alle"): vol.In(["alle", "einer"])}))
+            vol.Optional("art", default="normal"): vol.In(["normal", "laut", "lautlos", "durchstellen", *HAUSRUF_ART_EN]),
+            vol.Optional("runde", default="alle"): vol.In(["alle", "einer", *HAUSRUF_RUNDE_EN])}))
     return True
 
 
@@ -288,7 +293,7 @@ def ws_info(hass, connection, msg) -> None:
 async def ws_test(hass, connection, msg) -> None:
     aid = await _t(hass).anrufen(msg["kid"], [msg["geraet"]] if msg.get("geraet") else None, probe=True)
     if not aid:
-        connection.send_error(msg["id"], "ungueltig", "Keine Geräte für den Anruf eingestellt")
+        connection.send_error(msg["id"], "ungueltig", _tx("Keine Geräte für den Anruf eingestellt", "No devices set for the call"))
         return
     connection.send_result(msg["id"], {"anruf": aid})
 
