@@ -17,6 +17,8 @@ mit, werden dazugeholt oder ausgesperrt.
 - **Gesprächsrunde:** Wer zuerst annimmt, leitet. Die anderen hören auf zu klingeln und bekommen eine stille
   Meldung „Gespräch läuft – mitschauen“. Die Leitung kann Mitschauen sperren (Gäste fliegen raus und sehen warum),
   Geräte oder Gruppen dazuholen (anklingeln) und beim Auflegen entscheiden: für alle beenden oder Leitung abgeben.
+- **Ablehnen:** fragt, ob nur auf diesem Gerät oder für alle Geräte – dann hört es überall auf zu klingeln
+  (beim Hausruf auch beim Anrufer). Läuft schon ein Gespräch, bleibt es bestehen.
 - **Sprechen mit mehreren Geräten** – wählbar, mit Erklärung in den Einstellungen:
   - *Schnell:* Das Mikrofon geht direkt per WebRTC an die Tür, kaum Verzögerung. Es spricht immer nur einer –
     wer sein Mikrofon anmacht, schaltet den vorigen stumm.

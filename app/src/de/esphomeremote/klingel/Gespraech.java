@@ -46,6 +46,8 @@ import java.net.URL;
 public class Gespraech extends Activity {
     static final String ANNEHMEN = "de.esphomeremote.klingel.ANNEHMEN";
     static final String MITSCHAUEN = "de.esphomeremote.klingel.MITSCHAUEN";
+    static final String ABLEHNEN = "de.esphomeremote.klingel.ABLEHNEN";
+    private android.app.AlertDialog ablehnenDialog;
     private static WeakReference<Gespraech> aktuell = new WeakReference<>(null);
 
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -110,6 +112,7 @@ public class Gespraech extends Activity {
         if (i != null && ANNEHMEN.equals(i.getAction())) annehmen();
         else if (i != null && MITSCHAUEN.equals(i.getAction()) && Anruf.beitreten(this)) annehmen();
         zustandZeigen();
+        if (i != null && ABLEHNEN.equals(i.getAction())) { setIntent(new Intent(this, Gespraech.class)); ablehnenFragen(); }
     }
 
     /** Zurück (ab Android 13 über OnBackInvokedCallback, Pflicht bei targetSdk 36): Gespräch läuft im Hintergrund weiter. */
@@ -625,12 +628,13 @@ public class Gespraech extends Activity {
         if (isFinishing() || isDestroyed()) return;
         titel.setText(Anruf.name());
         int z = Anruf.zustand;
+        if (z != Anruf.KLINGELT && ablehnenDialog != null && ablehnenDialog.isShowing()) ablehnenDialog.dismiss();   // woanders angenommen/vorbei
         if (z != letzterZustand) {
             letzterZustand = z;
             leiste.removeAllViews();
             knopfMikro = knopfLaut = knopfTuer = null;
             if (z == Anruf.KLINGELT) {
-                leiste.addView(knopf(R.drawable.ic_auflegen, T.s("Ablehnen", "Decline"), ROT, 72, v -> Anruf.ablehnen(this)));
+                leiste.addView(knopf(R.drawable.ic_auflegen, T.s("Ablehnen", "Decline"), ROT, 72, v -> ablehnenFragen()));
                 tuerOben.setVisibility(Anruf.cfg.optBoolean("oeffnen", false) ? View.VISIBLE : View.GONE);   // auch ohne Annehmen
                 tuerKlappe.setVisibility(tuerOben.getVisibility());
                 leiste.addView(knopf(R.drawable.ic_annehmen, T.s("Annehmen", "Answer"), GRUEN_AN, 72, v -> annehmen()));
@@ -744,6 +748,19 @@ public class Gespraech extends Activity {
             if (r.optBoolean("ok")) statusZeigen(r);
             else if (!stumm) { stumm = true; js("stumm(true)"); mikHochStoppen(); zustandZeigen(); }   // z. B. von der Leitung gesperrt
         });
+    }
+
+    /** Ablehnen (7.8): Klingeln hier sofort still, dann fragen - nur dieses Gerät oder für alle Geräte. */
+    private void ablehnenFragen() {
+        if (Anruf.zustand != Anruf.KLINGELT || isFinishing() || isDestroyed()) return;
+        if (ablehnenDialog != null && ablehnenDialog.isShowing()) return;
+        Anruf.klingelnZeigenLeise(this);
+        ablehnenDialog = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(T.s("Anruf ablehnen", "Decline call"))
+                .setItems(new String[]{T.s("Nur auf diesem Gerät", "Only on this device"), T.s("Für alle Geräte", "For all devices")},
+                        (d, w) -> Anruf.ablehnen(this, w == 1))
+                .setNegativeButton(T.s("Abbrechen", "Cancel"), null)
+                .show();
     }
 
     /** Auflegen: leitet man und sind andere dabei, entscheidet man - für alle beenden oder Leitung abgeben. */

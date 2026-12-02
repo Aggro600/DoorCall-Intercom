@@ -284,8 +284,9 @@ public final class Anruf {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent ja = PendingIntent.getActivity(c, 2, new Intent(c, Gespraech.class).setAction(Gespraech.ANNEHMEN)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        PendingIntent nein = PendingIntent.getBroadcast(c, 3, new Intent(c, Knopf.class).setAction("ablehnen"),
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        // Ablehnen fragt im Anruf-Bildschirm: nur hier oder für alle Geräte (7.8)
+        PendingIntent nein = PendingIntent.getActivity(c, 3, new Intent(c, Gespraech.class).setAction(Gespraech.ABLEHNEN)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         boolean still = lautlos();
         Notification n = new Notification.Builder(c, still ? K_KLINGELN_STILL : K_KLINGELN)
                 .setSmallIcon(R.drawable.ic_klingel)
@@ -372,7 +373,18 @@ public final class Anruf {
         } catch (Exception e) { Log.w(TAG, "Lautstärke: " + e); }
     }
 
-    static void ablehnen(Context c) { if (zustand == KLINGELT) verlaufAusgang(c, "abgelehnt"); ende(c, "abgelehnt", DisconnectCause.REJECTED); }
+    static void ablehnen(Context c) { ablehnen(c, false); }
+
+    /** alle: "Für alle ablehnen" - HA beendet das Klingeln überall (läuft schon ein Gespräch, bleibt das bestehen). */
+    static void ablehnen(Context c, boolean alle) {
+        if (zustand == AUS) return;
+        if (zustand == KLINGELT) verlaufAusgang(c, "abgelehnt");
+        if (!alle) { ende(c, "abgelehnt", DisconnectCause.REJECTED); return; }
+        JSONObject z = new JSONObject();
+        try { z.put("alle", true); } catch (Exception ignored) {}
+        melden("abgelehnt", -1, false, z, null);
+        ende(c, null, DisconnectCause.REJECTED);
+    }
 
     static void auflegen(Context c) { ende(c, "aufgelegt", DisconnectCause.LOCAL); }
 

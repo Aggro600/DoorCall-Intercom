@@ -880,6 +880,23 @@ class Tuerklingel:
         elif aktion in ("abgelehnt", "verpasst"):
             if geraet not in x.setdefault("abgesagt", []):
                 x["abgesagt"].append(geraet)
+            if aktion == "abgelehnt" and j.get("alle") and not x["ende"]:
+                # "Für alle ablehnen" (App 7.8): läuft noch kein Gespräch, ist der Anruf überall vorbei (beim Hausruf
+                # auch beim Anrufer); läuft schon eins, hört es nur überall sonst auf zu klingeln
+                grund = _tx(f"{self.name(geraet)} hat für alle abgelehnt", f"{self.name(geraet)} declined for everyone")
+                laeuft = [g for g in x["teil"] if g != x.get("starter")]
+                if not laeuft:
+                    x["ende"] = jetzt
+                    x["teil"].clear()
+                    self.mischer_stop(aid)
+                    self.haus_stop(aid)
+                    await self._alle_raus(x, aid, [g for g in x["geraete"] if g != geraet], grund)
+                else:
+                    rest = [g for g in x["geraete"] if g != geraet and g not in x["teil"]]
+                    x.setdefault("klingel_aus", []).extend(g for g in rest if g not in x["klingel_aus"])
+                    for g in rest:
+                        await self._senden(g, "BEENDEN", {"id": aid})
+                _LOGGER.info("Türklingel: %s lehnt für alle ab (Anruf %s)", geraet, aid)
         elif aktion == "aufgelegt":
             if geraet in x["teil"]:
                 if geraet == x["von"] and len(x["teil"]) > 1 and j.get("alle"):

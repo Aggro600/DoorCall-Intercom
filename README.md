@@ -17,6 +17,8 @@ be brought in or locked out.
 - **Call round:** whoever answers first leads. The others stop ringing and get a quiet "call in progress –
   watch along" notification. The lead can lock watching (guests are removed and are told why), bring in more
   devices or groups ("anklingeln"), and decide when hanging up: end for everyone or hand over the lead.
+- **Decline:** asks whether to decline only on this device or for all devices – then it stops ringing everywhere
+  (for an intercom call also on the caller). A call already in progress keeps running.
 - **Speaking with several devices** – your choice, explained in the settings:
   - *Fast:* the microphone goes straight to the door via WebRTC, almost no delay. Only one speaks at a time –
     whoever turns on their mic mutes the previous one.
